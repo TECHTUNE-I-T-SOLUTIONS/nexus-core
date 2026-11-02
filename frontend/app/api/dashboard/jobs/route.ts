@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const tenantId = request.nextUrl.searchParams.get("tenantId")
   
   try {
-    const jobs = await fetchJobs(token, tenantId || undefined)
+    const jobs = await fetchJobs(tenantId || undefined)
     return NextResponse.json(jobs)
   } catch (error) {
     console.error("Jobs fetch error:", error)

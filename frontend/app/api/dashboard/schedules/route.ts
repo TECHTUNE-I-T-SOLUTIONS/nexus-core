@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const tenantId = request.nextUrl.searchParams.get("tenantId")
   
   try {
-    const schedules = await fetchSchedules(token, tenantId || undefined)
+    const schedules = await fetchSchedules(tenantId || undefined)
     return NextResponse.json(schedules)
   } catch (error) {
     console.error("Schedules fetch error:", error)

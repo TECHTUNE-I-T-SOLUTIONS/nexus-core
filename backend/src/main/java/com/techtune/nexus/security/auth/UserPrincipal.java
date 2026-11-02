@@ -35,7 +35,21 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        // Grant dashboard users all necessary scopes for read/write operations
+        // Tenant isolation is enforced at the controller level via AuthorizationService
+        return List.of(
+            new SimpleGrantedAuthority("ROLE_USER"),
+            new SimpleGrantedAuthority("SCOPE_jobs:read"),
+            new SimpleGrantedAuthority("SCOPE_jobs:write"),
+            new SimpleGrantedAuthority("SCOPE_jobs:cancel"),
+            new SimpleGrantedAuthority("SCOPE_jobs:retry"),
+            new SimpleGrantedAuthority("SCOPE_schedules:read"),
+            new SimpleGrantedAuthority("SCOPE_schedules:write"),
+            new SimpleGrantedAuthority("SCOPE_webhooks:read"),
+            new SimpleGrantedAuthority("SCOPE_webhooks:write"),
+            new SimpleGrantedAuthority("SCOPE_api_keys:read"),
+            new SimpleGrantedAuthority("SCOPE_api_keys:write")
+        );
     }
 
     @Override

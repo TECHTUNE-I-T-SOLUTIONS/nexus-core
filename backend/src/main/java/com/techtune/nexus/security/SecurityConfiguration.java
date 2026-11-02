@@ -22,7 +22,7 @@ import java.util.Arrays;
 public class SecurityConfiguration {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, 
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                               ApiKeyAuthenticationFilter apiKeyFilter,
                                               BasicTokenAuthenticationFilter tokenFilter) throws Exception {
         http
@@ -34,6 +34,12 @@ public class SecurityConfiguration {
                 .requestMatchers("/api/v1/tenants").permitAll()
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api-docs/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Allow authenticated users (ROLE_USER) to access dashboard endpoints
+                // Tenant isolation is enforced at the controller level via AuthorizationService
+                .requestMatchers("/api/v1/jobs/**").hasAnyAuthority("SCOPE_jobs:read", "SCOPE_jobs:write", "SCOPE_jobs:cancel", "SCOPE_jobs:retry", "ROLE_USER")
+                .requestMatchers("/api/v1/schedules/**").hasAnyAuthority("SCOPE_schedules:read", "SCOPE_schedules:write", "ROLE_USER")
+                .requestMatchers("/api/v1/webhook-endpoints/**").hasAnyAuthority("SCOPE_webhooks:read", "SCOPE_webhooks:write", "ROLE_USER")
+                .requestMatchers("/api/v1/api-keys/**").hasAnyAuthority("SCOPE_api_keys:read", "SCOPE_api_keys:write", "ROLE_USER")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(tokenFilter, UsernamePasswordAuthenticationFilter.class)

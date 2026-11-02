@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const tenantId = request.nextUrl.searchParams.get("tenantId")
   
   try {
-    const webhooks = await fetchWebhooks(token, tenantId || undefined)
+    const webhooks = await fetchWebhooks(tenantId || undefined)
     return NextResponse.json(webhooks)
   } catch (error) {
     console.error("Webhooks fetch error:", error)
