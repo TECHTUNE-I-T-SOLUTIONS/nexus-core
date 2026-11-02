@@ -109,6 +109,71 @@ export async function fetchSchedules(tenantId?: string): Promise<Schedule[]> {
   return response.json();
 }
 
+export interface CreateScheduleRequest {
+  jobType: string;
+  cronExpression: string;
+  timezone: string;
+  payload: any;
+}
+
+export async function createSchedule(data: CreateScheduleRequest): Promise<Schedule> {
+  const token = await getAuthToken();
+  
+  const response = await fetch(`${API_URL}/api/v1/schedules`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      jobType: data.jobType,
+      cronExpression: data.cronExpression,
+      timezone: data.timezone,
+      payload: data.payload,
+      jobMaxAttempts: 3,
+      jobPriority: 5,
+      jobTimeoutSeconds: 300,
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Failed to create schedule");
+  }
+
+  return response.json();
+}
+
+export interface CreateWebhookRequest {
+  url: string;
+  eventTypes: string[];
+  secret?: string;
+}
+
+export async function createWebhook(data: CreateWebhookRequest): Promise<WebhookEndpoint> {
+  const token = await getAuthToken();
+  
+  const response = await fetch(`${API_URL}/api/v1/webhook-endpoints`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      url: data.url,
+      eventTypes: data.eventTypes,
+      secret: data.secret || "auto-generated-secret-" + Math.random().toString(36).substring(7),
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Failed to create webhook");
+  }
+
+  return response.json();
+}
+
 export async function fetchWebhooks(tenantId?: string): Promise<WebhookEndpoint[]> {
   const token = await getAuthToken();
   const params = new URLSearchParams();

@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils"
 import { logoutUser } from "@/app/actions/auth"
 import { fetchJobs, fetchSchedules, fetchWebhooks } from "@/lib/api-client"
 import { CreateJobModal } from "@/components/dashboard/create-job-modal"
+import { CreateScheduleModal } from "@/components/dashboard/create-schedule-modal"
+import { CreateWebhookModal } from "@/components/dashboard/create-webhook-modal"
 import type { Job, Schedule, WebhookEndpoint } from "@/lib/api-client"
 
 type NavItem = { label: string; icon: typeof Activity; count?: string }
@@ -232,18 +234,20 @@ function Schedules() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  
+  const loadSchedules = async () => {
+    try {
+      const schedulesData = await fetchSchedules()
+      setSchedules(schedulesData)
+      setLoading(false)
+    } catch (err: any) {
+      setError(err.message)
+      setLoading(false)
+    }
+  }
   
   useEffect(() => {
-    async function loadSchedules() {
-      try {
-        const schedulesData = await fetchSchedules()
-        setSchedules(schedulesData)
-        setLoading(false)
-      } catch (err: any) {
-        setError(err.message)
-        setLoading(false)
-      }
-    }
     loadSchedules()
   }, [])
 
@@ -254,7 +258,7 @@ function Schedules() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-sm text-[var(--muted-foreground)]">Manage recurring job schedules.</p></div>
-        <button className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"><Plus className="size-4" /> Create schedule</button>
+        <button onClick={() => setShowCreateModal(true)} className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"><Plus className="size-4" /> Create schedule</button>
       </div>
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-[var(--border)] p-4">
@@ -264,6 +268,7 @@ function Schedules() {
           <div className="flex min-h-[320px] flex-col items-center justify-center px-5 text-center">
             <Clock3 className="mb-3 size-8 text-[var(--muted-foreground)]/50" />
             <p className="text-sm font-medium text-[var(--muted-foreground)]">No schedules found</p>
+            <p className="mt-2 text-xs text-[var(--muted-foreground)]">Create your first schedule to get started</p>
           </div>
         ) : (
           <div className="divide-y divide-[var(--border)]">
@@ -282,6 +287,7 @@ function Schedules() {
           </div>
         )}
       </Card>
+      <CreateScheduleModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} onSuccess={loadSchedules} />
     </div>
   )
 }
@@ -290,18 +296,20 @@ function Webhooks() {
   const [webhooks, setWebhooks] = useState<WebhookEndpoint[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  
+  const loadWebhooks = async () => {
+    try {
+      const webhooksData = await fetchWebhooks()
+      setWebhooks(webhooksData)
+      setLoading(false)
+    } catch (err: any) {
+      setError(err.message)
+      setLoading(false)
+    }
+  }
   
   useEffect(() => {
-    async function loadWebhooks() {
-      try {
-        const webhooksData = await fetchWebhooks()
-        setWebhooks(webhooksData)
-        setLoading(false)
-      } catch (err: any) {
-        setError(err.message)
-        setLoading(false)
-      }
-    }
     loadWebhooks()
   }, [])
 
@@ -312,7 +320,7 @@ function Webhooks() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-sm text-[var(--muted-foreground)]">Manage webhook endpoints for event notifications.</p></div>
-        <button className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"><Plus className="size-4" /> Create webhook</button>
+        <button onClick={() => setShowCreateModal(true)} className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"><Plus className="size-4" /> Create webhook</button>
       </div>
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-[var(--border)] p-4">
@@ -322,6 +330,7 @@ function Webhooks() {
           <div className="flex min-h-[320px] flex-col items-center justify-center px-5 text-center">
             <Webhook className="mb-3 size-8 text-[var(--muted-foreground)]/50" />
             <p className="text-sm font-medium text-[var(--muted-foreground)]">No webhooks found</p>
+            <p className="mt-2 text-xs text-[var(--muted-foreground)]">Create your first webhook to get started</p>
           </div>
         ) : (
           <div className="divide-y divide-[var(--border)]">
@@ -339,6 +348,29 @@ function Webhooks() {
             ))}
           </div>
         )}
+      </Card>
+      <CreateWebhookModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} onSuccess={loadWebhooks} />
+    </div>
+  )
+}
+
+function ApiKeys() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-6">
+        <h2 className="text-lg font-semibold text-white mb-4">API Keys</h2>
+        <p className="text-sm text-[var(--muted-foreground)]">API key management requires backend API key endpoints. This feature is pending backend implementation.</p>
+      </Card>
+    </div>
+  )
+}
+
+function Executions() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-6">
+        <h2 className="text-lg font-semibold text-white mb-4">Execution History</h2>
+        <p className="text-sm text-[var(--muted-foreground)]">Execution history requires backend execution endpoints. This feature is pending backend implementation.</p>
       </Card>
     </div>
   )
@@ -397,7 +429,7 @@ export default function Dashboard({ user, initialActive = "Overview" }: { user: 
       <div className="min-w-0 flex-1">
         <Topbar title={title} user={user} onMenuToggle={() => setSidebarOpen(true)} />
         <div className="p-5 md:p-8">
-          {active === "Overview" ? <Overview /> : active === "Jobs" ? <Jobs /> : active === "Schedules" ? <Schedules /> : active === "Webhooks" ? <Webhooks /> : active === "Profile" ? <Profile /> : active === "Settings" ? <Settings /> : <Card className="flex min-h-[420px] flex-col items-center justify-center p-8 text-center"><Code2 className="mb-4 size-9 text-[var(--primary)]" /><h2 className="text-lg font-semibold text-white">{active} is ready for API wiring</h2><p className="mt-2 max-w-md text-sm leading-6 text-[var(--muted-foreground)]">The navigation and operations shell is in place. This surface will use the corresponding Spring Boot controller once the authenticated dashboard proxy is configured.</p></Card>}
+          {active === "Overview" ? <Overview /> : active === "Jobs" ? <Jobs /> : active === "Schedules" ? <Schedules /> : active === "Webhooks" ? <Webhooks /> : active === "Profile" ? <Profile /> : active === "Settings" ? <Settings /> : active === "API Keys" ? <ApiKeys /> : active === "Executions" ? <Executions /> : <Card className="flex min-h-[420px] flex-col items-center justify-center p-8 text-center"><Code2 className="mb-4 size-9 text-[var(--primary)]" /><h2 className="text-lg font-semibold text-white">{active} is ready for API wiring</h2><p className="mt-2 max-w-md text-sm leading-6 text-[var(--muted-foreground)]">The navigation and operations shell is in place. This surface will use the corresponding Spring Boot controller once the authenticated dashboard proxy is configured.</p></Card>}
         </div>
       </div>
     </main>
