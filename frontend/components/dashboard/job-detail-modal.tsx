@@ -1,0 +1,108 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { Ban, RefreshCw, RotateCcw } from "lucide-react"
+import toast from "react-hot-toast"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
+import { LoadingState, ErrorState, EmptyState, Badge } from "@/components/ui"
+import { JobStatusBadge, JsonBlock, formatDate, shortId } from "@/components/dashboard/shared"
+import { cancelJob, fetchJob, fetchJobAttempts, retryJob, type ExecutionAttempt, type Job } from "@/lib/api-client"
+
+const cancellable = new Set(["PENDING", "SCHEDULED", "QUEUED", "RUNNING", "RETRY_WAIT"])
+const retryable = new Set(["FAILED", "DEAD_LETTERED", "CANCELLED"])
+
+export function JobDetailModal({ isOpen, onClose, jobId, onChanged }: { isOpen: boolean; onClose: () => void; jobId?: string; onChanged: () => void }) {
+  const [job, setJob] = useState<Job | null>(null)
+  const [attempts, setAttempts] = useState<ExecutionAttempt[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+  const [acting, setActing] = useState(false)
+
+  const load = async () => {
+    if (!jobId) return
+    setLoading(true); setError("")
+    try {
+      const [jobData, attemptData] = await Promise.all([fetchJob(jobId), fetchJobAttempts(jobId).catch(() => [])])
+      setJob(jobData); setAttempts(attemptData)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load job")
+    } finally { setLoading(false) }
+  }
+
+  useEffect(() => { if (isOpen && jobId) void load() }, [isOpen, jobId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const act = async (action: "cancel" | "retry") => {
+    if (!job) return
+    setActing(true)
+    try {
+      const updated = action === "cancel" ? await cancelJob(job.id) : await retryJob(job.id)
+      setJob(updated)
+      toast.success(action === "cancel" ? "Job cancelled" : "Job queued for retry")
+      onChanged(); void load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Action failed")
+    } finally { setActing(false) }
+  }
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" title="Job detail" description={jobId ? `Job ${shortId(jobId)}` : undefined}
+      footer={job ? <>
+        <Button variant="ghost" onClick={onClose}>Close</Button>
+        {retryable.has(job.status) && <Button variant="outline" onClick={() => act("retry")} disabled={acting}><RotateCcw className="size-4" /> Retry</Button>}
+        {cancellable.has(job.status) && <Button variant="danger" onClick={() => act("cancel")} disabled={acting}><Ban className="size-4" /> Cancel</Button>}
+      </> : <Button variant="ghost" onClick={onClose}>Close</Button>}>
+      {loading ? <LoadingState label="Loading job" /> : error ? <ErrorState message={error} onRetry={load} /> : !job ? <EmptyState title="No job selected" /> : (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <JobStatusBadge status={job.status} />
+            <Badge tone="info">{job.jobType}</Badge>
+            <span className="text-xs text-[var(--muted-foreground)]">Priority {job.priority} · Attempt {job.attemptCount}/{job.maxAttempts}</span>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+            {[
+              ["Job ID", job.id], ["Workspace", job.tenantId], ["Worker", job.workerId || "Unclaimed"],
+              ["Created", formatDate(job.createdAt)], ["Scheduled", formatDate(job.scheduledAt)],
+              ["Last run started", formatDate(job.lastExecutionStartedAt)],
+              ["Last run finished", formatDate(job.lastExecutionCompletedAt)], ["Completed", formatDate(job.completedAt)],
+              ["Updated", formatDate(job.updatedAt)],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">{label}</dt>
+                <dd className="mt-0.5 truncate font-mono text-xs text-[var(--foreground)]" title={String(value)}>{String(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          {job.lastErrorMessage && (
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Last error</p>
+              <p className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]">{job.lastErrorMessage}</p>
+            </div>
+          )}
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Payload</p>
+            <JsonBlock value={job.payload ?? {}} />
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Attempts ({attempts.length})</p>
+            {attempts.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">No execution attempts recorded.</p> : (
+              <ul className="space-y-2">
+                {attempts.map(attempt => (
+                  <li key={attempt.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={attempt.outcome === "SUCCESS" ? "success" : attempt.outcome === "RUNNING" ? "info" : "danger"}>#{attempt.attemptNumber} {attempt.outcome}</Badge>
+                      <span className="text-[var(--muted-foreground)]">{formatDate(attempt.startedAt)} → {formatDate(attempt.completedAt)}</span>
+                      <span className="ml-auto font-mono text-[var(--muted-foreground)]">worker {shortId(attempt.workerId)}</span>
+                    </div>
+                    {attempt.errorMessage && <p className="mt-1 text-[var(--danger)]">{attempt.errorMessage}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Button variant="outline" size="sm" onClick={load}><RefreshCw className="size-3.5" /> Refresh</Button>
+        </div>
+      )}
+    </Modal>
+  )
+}
