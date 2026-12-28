@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/v1/jobs")
@@ -41,7 +42,7 @@ public class JobController {
         Job job = jobService.createJob(
                 request.getTenantId(),
                 request.getJobType(),
-                request.getPayload(),
+                new ObjectMapper().valueToTree(request.getPayload()),
                 request.getPriority(),
                 request.getScheduledAt(),
                 request.getMaxAttempts(),

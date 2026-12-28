@@ -62,18 +62,18 @@ logging:
 
 nexus:
   worker:
-    enabled: false
+    enabled: true
     polling-interval: 5s
     batch-size: 10
     concurrency: 5
     lease-duration-seconds: 60
     worker-id: ${WORKER_ID:}
   scheduler:
-    enabled: false
+    enabled: true
     polling-interval: 60s
   webhook:
     delivery:
-      enabled: false
+      enabled: true
       polling-interval: 30s
       batch-size: 10
       max-retries: 3
@@ -88,14 +88,14 @@ nexus:
       window-seconds: 60
   auth:
     email:
-      enabled: ${EMAIL_ENABLED:false}
+      enabled: ${EMAIL_ENABLED:true}
       provider: ${EMAIL_PROVIDER:zoho} # zoho, gmail, smtp
       host: ${EMAIL_HOST:smtp.zoho.com}
       port: ${EMAIL_PORT:587}
-      username: ${EMAIL_USERNAME:}
-      password: ${EMAIL_PASSWORD:}
-      from: ${EMAIL_FROM:noreply@yourdomain.com}
+      username: ${EMAIL_USERNAME:hello@whisprwords.com}
+      password: ${EMAIL_PASSWORD:uLypRRMDE7kt}
+      from: ${EMAIL_FROM:hello@whisprwords.com}
       from-name: ${EMAIL_FROM_NAME:NEXUS CORE}
-      verification-enabled: ${EMAIL_VERIFICATION_ENABLED:false}
-      password-reset-enabled: ${EMAIL_PASSWORD_RESET_ENABLED:false}
+      verification-enabled: ${EMAIL_VERIFICATION_ENABLED:true}
+      password-reset-enabled: ${EMAIL_PASSWORD_RESET_ENABLED:true}
       token-expiration-minutes: ${EMAIL_TOKEN_EXPIRATION_MINUTES:30}

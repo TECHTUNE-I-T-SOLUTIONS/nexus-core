@@ -59,7 +59,7 @@ public class ScheduleService {
         Tenant tenant = tenantRepository.findById(request.tenantId())
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + request.tenantId()));
 
-        Schedule schedule = new Schedule(tenant, request.jobType(), request.payload(), request.cronExpression(), request.timezone());
+        Schedule schedule = new Schedule(tenant, request.jobType(), new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(request.payload()), request.cronExpression(), request.timezone());
         
         if (request.jobPriority() != null) {
             schedule.setJobPriority(request.jobPriority());
@@ -133,7 +133,7 @@ public class ScheduleService {
         }
 
         schedule.setJobType(request.jobType());
-        schedule.setPayload(request.payload());
+        schedule.setPayload(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(request.payload()));
 
         if (request.jobPriority() != null) {
             schedule.setJobPriority(request.jobPriority());
