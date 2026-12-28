@@ -18,7 +18,7 @@ public class CreateJobRequest {
     private String jobType;
 
     @NotNull(message = "Payload is required")
-    private JsonNode payload;
+    private Object payload;
 
     @Min(value = 0, message = "Priority must be between 0 and 10")
     @Max(value = 10, message = "Priority must be between 0 and 10")
@@ -48,11 +48,11 @@ public class CreateJobRequest {
         this.jobType = jobType;
     }
 
-    public JsonNode getPayload() {
+    public Object getPayload() {
         return payload;
     }
 
-    public void setPayload(JsonNode payload) {
+    public void setPayload(Object payload) {
         this.payload = payload;
     }
 

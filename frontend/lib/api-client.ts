@@ -15,8 +15,14 @@ export interface Job {
   jobType: string;
   status: string;
   priority: number;
+  scheduledAt?: string;
+  attemptCount?: number;
+  maxAttempts?: number;
+  timeoutSeconds?: number;
+  scheduleId?: string;
   createdAt: string;
   completedAt?: string;
+  lastErrorMessage?: string;
 }
 
 export interface Schedule {
@@ -24,7 +30,12 @@ export interface Schedule {
   tenantId: string;
   jobType: string;
   cronExpression: string;
+  timezone: string;
   enabled: boolean;
+  nextExecutionAt?: string;
+  jobPriority?: number;
+  jobMaxAttempts?: number;
+  jobTimeoutSeconds?: number;
   createdAt: string;
 }
 
@@ -35,6 +46,15 @@ export interface WebhookEndpoint {
   eventTypes: string[];
   enabled: boolean;
   createdAt: string;
+}
+
+export interface ApiKey {
+  id: string;
+  tenantId: string;
+  name: string;
+  keyPrefix: string;
+  createdAt: string;
+  lastUsedAt?: string;
 }
 
 export interface CreateJobRequest {
