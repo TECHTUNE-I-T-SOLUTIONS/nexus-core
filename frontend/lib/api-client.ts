@@ -1,214 +1,94 @@
-const API_URL = process.env.NEXUS_API_URL || "http://localhost:8080";
-
-async function getAuthToken(): Promise<string> {
-  const response = await fetch('/api/dashboard/token');
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    cache: "no-store",
+  })
   if (!response.ok) {
-    throw new Error("Not authenticated");
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || body?.message || `Request failed (${response.status})`)
   }
-  const data = await response.json();
-  return data.token;
+  if (response.status === 204) return undefined as T
+  return response.json()
 }
 
+const q = (value: string) => encodeURIComponent(value)
+
+export interface Tenant { id: string; name: string; status: string; createdAt?: string; updatedAt?: string }
 export interface Job {
-  id: string;
-  tenantId: string;
-  jobType: string;
-  status: string;
-  priority: number;
-  scheduledAt?: string;
-  attemptCount?: number;
-  maxAttempts?: number;
-  timeoutSeconds?: number;
-  scheduleId?: string;
-  createdAt: string;
-  completedAt?: string;
-  lastErrorMessage?: string;
+  id: string; tenantId: string; jobType: string; status: string; priority: number;
+  payload?: unknown; createdAt: string; updatedAt?: string; completedAt?: string;
+  attemptCount: number; maxAttempts: number; scheduledAt?: string; workerId?: string;
+  lastExecutionStartedAt?: string; lastExecutionCompletedAt?: string;
+  lastErrorMessage?: string; lastErrorDetails?: unknown
 }
-
 export interface Schedule {
-  id: string;
-  tenantId: string;
-  jobType: string;
-  cronExpression: string;
-  timezone: string;
-  enabled: boolean;
-  nextExecutionAt?: string;
-  jobPriority?: number;
-  jobMaxAttempts?: number;
-  jobTimeoutSeconds?: number;
-  createdAt: string;
+  id: string; tenantId: string; jobType: string; cronExpression: string; timezone: string;
+  enabled: boolean; createdAt: string; updatedAt?: string; nextExecutionAt?: string;
+  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number
 }
-
 export interface WebhookEndpoint {
-  id: string;
-  tenantId: string;
-  url: string;
-  eventTypes: string[];
-  enabled: boolean;
-  createdAt: string;
+  id: string; tenantId: string; url: string; eventTypes: string[]; enabled: boolean;
+  createdAt: string; updatedAt?: string
 }
-
-export interface ApiKey {
-  id: string;
-  tenantId: string;
-  name: string;
-  keyPrefix: string;
-  createdAt: string;
-  lastUsedAt?: string;
+export interface WebhookDelivery {
+  id: string; tenantId: string; jobId?: string; webhookUrl: string; eventType: string;
+  eventVersion?: string; payload?: string; retryCount: number; maxRetries: number;
+  nextRetryAt?: string; deliveredAt?: string; deliveryStatus: string; httpStatus?: number;
+  errorMessage?: string; createdAt: string; updatedAt?: string
+}
+export interface ApiKeyMetadata {
+  id: string; tenantId: string; publicKeyId: string; scopes: string[];
+  expiresAt?: string; lastUsedAt?: string; active: boolean
+}
+export interface CreatedApiKey { publicKeyId: string; secret: string; expiresAt?: string }
+export interface ExecutionAttempt {
+  id: string; workerId: string; attemptNumber: number; startedAt: string; completedAt?: string;
+  outcome: string; errorMessage?: string; errorDetails?: string
 }
 
 export interface CreateJobRequest {
-  jobType: string;
-  payload: any;
-  priority?: number;
-  scheduledAt?: string;
+  tenantId: string; jobType: string; payload: unknown; priority?: number;
+  scheduledAt?: string; maxAttempts?: number; timeoutSeconds?: number; idempotencyKey?: string
 }
-
-export async function fetchJobs(tenantId?: string): Promise<Job[]> {
-  const token = await getAuthToken();
-  const params = new URLSearchParams();
-  if (tenantId) params.append("tenantId", tenantId);
-  
-  const response = await fetch(`${API_URL}/api/v1/jobs?${params}`, {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch jobs");
-  }
-
-  return response.json();
-}
-
-export async function createJob(data: CreateJobRequest): Promise<Job> {
-  const token = await getAuthToken();
-  
-  const response = await fetch(`${API_URL}/api/v1/jobs`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      jobType: data.jobType,
-      payload: data.payload,
-      priority: data.priority || 5,
-      scheduledAt: data.scheduledAt ? new Date(data.scheduledAt).toISOString() : null,
-      maxAttempts: 3,
-      timeoutSeconds: 300,
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || "Failed to create job");
-  }
-
-  return response.json();
-}
-
-export async function fetchSchedules(tenantId?: string): Promise<Schedule[]> {
-  const token = await getAuthToken();
-  const params = new URLSearchParams();
-  if (tenantId) params.append("tenantId", tenantId);
-  
-  const response = await fetch(`${API_URL}/api/v1/schedules?${params}`, {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch schedules");
-  }
-
-  return response.json();
-}
-
 export interface CreateScheduleRequest {
-  jobType: string;
-  cronExpression: string;
-  timezone: string;
-  payload: any;
+  tenantId: string; jobType: string; payload: unknown; cronExpression: string; timezone: string;
+  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number
 }
+export interface CreateWebhookRequest { tenantId: string; url: string; eventTypes: string[]; secret?: string }
+export interface UpdateWebhookRequest { url?: string; eventTypes?: string[]; enabled?: boolean; secret?: string }
+export interface TestJobRequest { tenantId: string; jobType: string; payload: unknown; priority?: number; timeoutSeconds?: number }
+export interface TestJobResult { accepted: boolean; status: number; durationMs: number; responseBody: string; error?: string }
 
-export async function createSchedule(data: CreateScheduleRequest): Promise<Schedule> {
-  const token = await getAuthToken();
-  
-  const response = await fetch(`${API_URL}/api/v1/schedules`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      jobType: data.jobType,
-      cronExpression: data.cronExpression,
-      timezone: data.timezone,
-      payload: data.payload,
-      jobMaxAttempts: 3,
-      jobPriority: 5,
-      jobTimeoutSeconds: 300,
-    }),
-  });
+export const fetchTenants = () => request<Tenant[]>("/api/dashboard/tenants")
+export const createTenant = (name: string) => request<Tenant>("/api/dashboard/tenants", { method: "POST", body: JSON.stringify({ tenantName: name }) })
+export const suspendTenant = (id: string) => request<Tenant>(`/api/dashboard/tenants/${id}/suspend`, { method: "POST" })
+export const activateTenant = (id: string) => request<Tenant>(`/api/dashboard/tenants/${id}/activate`, { method: "POST" })
+export const deleteTenant = (id: string) => request<void>(`/api/dashboard/tenants/${id}`, { method: "DELETE" })
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || "Failed to create schedule");
-  }
+export const fetchJobs = (tenantId?: string) => request<Job[]>(tenantId ? `/api/dashboard/jobs?tenantId=${q(tenantId)}` : "/api/dashboard/jobs")
+export const fetchJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}`)
+export const createJob = (data: CreateJobRequest) => request<Job>("/api/dashboard/jobs", { method: "POST", body: JSON.stringify(data) })
+export const cancelJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}/cancel`, { method: "POST" })
+export const retryJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}/retry`, { method: "POST" })
+export const fetchJobAttempts = (jobId: string) => request<ExecutionAttempt[]>(`/api/dashboard/jobs/${jobId}/attempts`)
+export const testJobRequest = (data: TestJobRequest) => request<TestJobResult>("/api/dashboard/jobs/test-request", { method: "POST", body: JSON.stringify(data) })
 
-  return response.json();
-}
+export const fetchSchedules = (tenantId: string) => request<Schedule[]>(`/api/dashboard/schedules?tenantId=${q(tenantId)}`)
+export const createSchedule = (data: CreateScheduleRequest) => request<Schedule>("/api/dashboard/schedules", { method: "POST", body: JSON.stringify(data) })
+export const updateSchedule = (id: string, data: CreateScheduleRequest) => request<Schedule>(`/api/dashboard/schedules/${id}`, { method: "PUT", body: JSON.stringify(data) })
+export const updateScheduleState = (id: string, enabled: boolean) => request<Schedule>(`/api/dashboard/schedules/${id}/${enabled ? "resume" : "pause"}`, { method: "POST" })
+export const deleteSchedule = (id: string) => request<void>(`/api/dashboard/schedules/${id}`, { method: "DELETE" })
 
-export interface CreateWebhookRequest {
-  url: string;
-  eventTypes: string[];
-  secret?: string;
-}
+export const fetchWebhooks = (tenantId: string) => request<WebhookEndpoint[]>(`/api/dashboard/webhooks?tenantId=${q(tenantId)}`)
+export const createWebhook = (data: CreateWebhookRequest) => request<WebhookEndpoint>("/api/dashboard/webhooks", { method: "POST", body: JSON.stringify(data) })
+export const updateWebhook = (id: string, data: UpdateWebhookRequest) => request<WebhookEndpoint>(`/api/dashboard/webhooks/${id}`, { method: "PUT", body: JSON.stringify(data) })
+export const deleteWebhook = (id: string) => request<void>(`/api/dashboard/webhooks/${id}`, { method: "DELETE" })
+export const fetchWebhookDeliveries = (tenantId: string, deliveryStatus?: string) =>
+  request<WebhookDelivery[]>(`/api/dashboard/webhook-deliveries?tenantId=${q(tenantId)}${deliveryStatus ? `&deliveryStatus=${q(deliveryStatus)}` : ""}`)
+export const replayWebhookDelivery = (id: string) => request<WebhookDelivery>(`/api/dashboard/webhook-deliveries/${id}/replay`, { method: "POST" })
 
-export async function createWebhook(data: CreateWebhookRequest): Promise<WebhookEndpoint> {
-  const token = await getAuthToken();
-  
-  const response = await fetch(`${API_URL}/api/v1/webhook-endpoints`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      url: data.url,
-      eventTypes: data.eventTypes,
-      secret: data.secret || "auto-generated-secret-" + Math.random().toString(36).substring(7),
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || "Failed to create webhook");
-  }
-
-  return response.json();
-}
-
-export async function fetchWebhooks(tenantId?: string): Promise<WebhookEndpoint[]> {
-  const token = await getAuthToken();
-  const params = new URLSearchParams();
-  if (tenantId) params.append("tenantId", tenantId);
-  
-  const response = await fetch(`${API_URL}/api/v1/webhook-endpoints?${params}`, {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch webhooks");
-  }
-
-  return response.json();
-}
+export const fetchApiKeys = (tenantId: string) => request<ApiKeyMetadata[]>(`/api/dashboard/api-keys?tenantId=${q(tenantId)}`)
+export const createApiKey = (tenantId: string, scopes: string[], expiresInDays?: number) =>
+  request<CreatedApiKey>("/api/dashboard/api-keys", { method: "POST", body: JSON.stringify({ tenantId, scopes, expiresInDays }) })
+export const revokeApiKey = (id: string, tenantId: string) => request<void>(`/api/dashboard/api-keys/${id}?tenantId=${q(tenantId)}`, { method: "DELETE" })

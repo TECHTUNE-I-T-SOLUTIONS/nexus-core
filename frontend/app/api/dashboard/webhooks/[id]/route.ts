@@ -12,5 +12,6 @@ async function scopedProxy(request: Request, id: string) {
   if (!tenants?.ok || !(await tenants.json() as Array<{ id: string }>).some(tenant => tenant.id === resource.tenantId)) return Response.json({ error: "Workspace access denied" }, { status: 403 })
   return proxy(request, `/api/v1/webhook-endpoints/${id}`)
 }
+export async function GET(request: Request, context: Context) { return scopedProxy(request, (await context.params).id) }
 export async function PUT(request: Request, context: Context) { return scopedProxy(request, (await context.params).id) }
 export async function DELETE(request: Request, context: Context) { return scopedProxy(request, (await context.params).id) }
