@@ -16,7 +16,9 @@ public interface ScheduleRepository extends JpaRepository<Schedule, UUID> {
     @Query("SELECT s FROM Schedule s WHERE s.enabled = true AND s.nextExecutionAt <= :now ORDER BY s.nextExecutionAt")
     List<Schedule> findDueSchedules(@Param("now") Instant now);
 
-    List<Schedule> findByTenantId(UUID tenantId);
+    @Query("SELECT s FROM Schedule s WHERE s.tenant.id = :tenantId")
+    List<Schedule> findByTenantId(@Param("tenantId") UUID tenantId);
 
-    List<Schedule> findByTenantIdAndEnabled(UUID tenantId, boolean enabled);
+    @Query("SELECT s FROM Schedule s WHERE s.tenant.id = :tenantId AND s.enabled = :enabled")
+    List<Schedule> findByTenantIdAndEnabled(@Param("tenantId") UUID tenantId, @Param("enabled") boolean enabled);
 }

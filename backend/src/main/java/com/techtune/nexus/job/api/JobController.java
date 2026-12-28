@@ -2,6 +2,7 @@ package com.techtune.nexus.job.api;
 
 import com.techtune.nexus.job.application.JobService;
 import com.techtune.nexus.job.domain.Job;
+import com.techtune.nexus.security.ApiKeyAuthentication;
 import com.techtune.nexus.user.application.AuthorizationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,11 +33,8 @@ public class JobController {
     @PreAuthorize("hasAuthority('SCOPE_jobs:write')")
     @Operation(summary = "Create a new job")
     public ResponseEntity<JobResponse> createJob(@Valid @RequestBody CreateJobRequest request, Authentication authentication) {
-        // Check tenant membership for human users
         UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
-        if (userId != null && !authorizationService.hasAccessToTenant(userId, request.getTenantId())) {
-            return ResponseEntity.status(403).build();
-        }
+        if (userId != null && !authorizationService.hasAccessToTenant(userId, request.getTenantId())) return ResponseEntity.status(403).build();
         
         Job job = jobService.createJob(
                 request.getTenantId(),
@@ -63,6 +61,7 @@ public class JobController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, job.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(job.getTenantId())) return ResponseEntity.status(403).build();
         
         return ResponseEntity.ok(JobResponse.from(job));
     }
@@ -77,12 +76,34 @@ public class JobController {
     ) {
         // Check tenant membership for human users
         UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
+        if (authentication instanceof ApiKeyAuthentication apiKey) {
+            if (tenantId != null && !tenantId.equals(apiKey.getTenantId())) return ResponseEntity.status(403).build();
+            tenantId = apiKey.getTenantId();
+        }
         if (userId != null && tenantId != null && !authorizationService.hasAccessToTenant(userId, tenantId)) {
             return ResponseEntity.status(403).build();
         }
         
-        List<Job> jobs = jobService.listJobs(tenantId, status);
+        List<Job> jobs;
+        if (userId != null && tenantId == null) {
+            var tenantIds = authorizationService.getUserTenantIds(userId);
+            jobs = tenantIds.isEmpty() ? List.of() : tenantIds.stream()
+                    .flatMap(id -> jobService.listJobs(id, status).stream()).toList();
+        } else {
+            jobs = jobService.listJobs(tenantId, status);
+        }
         return ResponseEntity.ok(jobs.stream().map(JobResponse::from).toList());
+    }
+
+    @GetMapping("/{id}/attempts")
+    @PreAuthorize("hasAuthority('SCOPE_jobs:read')")
+    @Operation(summary = "List execution attempts for a job")
+    public ResponseEntity<?> listAttempts(@PathVariable UUID id, Authentication authentication) {
+        Job job = jobService.getJob(id);
+        UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
+        if (userId != null && !authorizationService.hasAccessToTenant(userId, job.getTenantId())) return ResponseEntity.status(403).build();
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(job.getTenantId())) return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(jobService.listAttempts(id));
     }
 
     @PostMapping("/{id}/cancel")
@@ -96,6 +117,7 @@ public class JobController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, job.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(job.getTenantId())) return ResponseEntity.status(403).build();
         
         Job cancelledJob = jobService.cancelJob(id);
         return ResponseEntity.ok(JobResponse.from(cancelledJob));
@@ -112,6 +134,7 @@ public class JobController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, job.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(job.getTenantId())) return ResponseEntity.status(403).build();
         
         Job retriedJob = jobService.retryJob(id);
         return ResponseEntity.ok(JobResponse.from(retriedJob));

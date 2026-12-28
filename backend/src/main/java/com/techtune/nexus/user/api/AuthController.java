@@ -98,6 +98,18 @@ public class AuthController {
         return ResponseEntity.ok(new UserResponse(principal.getUserId().toString(), principal.getEmail(), principal.getFullName()));
     }
 
+    @GetMapping("/me/tenants")
+    @Operation(summary = "List tenants available to the current user")
+    public ResponseEntity<?> getCurrentUserTenants() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication.getPrincipal() instanceof com.techtune.nexus.security.auth.UserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(userService.getUserMemberships(principal.getUserId()).stream()
+                .map(membership -> TenantResponse.from(membership.getTenant()))
+                .toList());
+    }
+
     @PostMapping("/forgot-password")
     @Operation(summary = "Request password reset")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {

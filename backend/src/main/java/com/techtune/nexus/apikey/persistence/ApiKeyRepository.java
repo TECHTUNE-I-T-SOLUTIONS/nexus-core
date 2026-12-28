@@ -16,5 +16,7 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
 
     Optional<ApiKey> findByTenantId(UUID tenantId);
 
+    java.util.List<ApiKey> findAllByTenantId(UUID tenantId);
+
     Set<ApiKey> findByExpiresAtBefore(Instant expiresAt);
 }

@@ -67,6 +67,8 @@ class ScheduleSecurityTest {
         // Then
         assertNotNull(schedule.getId());
         assertEquals(tenant1.getId(), schedule.getTenantId());
+        assertEquals(1, scheduleService.listSchedules(tenant1.getId()).size(), "Schedules should be listable by the owning tenant");
+        assertTrue(scheduleService.listSchedules(tenant2.getId()).isEmpty(), "Schedules must not appear in another tenant's list");
         
         // Cleanup
         SecurityContextHolder.clearContext();

@@ -3,6 +3,7 @@ package com.techtune.nexus.schedule.api;
 import com.techtune.nexus.schedule.application.ScheduleService;
 import com.techtune.nexus.schedule.domain.Schedule;
 import com.techtune.nexus.user.application.AuthorizationService;
+import com.techtune.nexus.security.ApiKeyAuthentication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,6 +37,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, request.tenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(request.tenantId())) return ResponseEntity.status(403).build();
         Schedule schedule = scheduleService.createSchedule(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(ScheduleResponse.from(schedule));
     }
@@ -51,6 +53,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
         
         return ResponseEntity.ok(ScheduleResponse.from(schedule));
     }
@@ -62,6 +65,10 @@ public class ScheduleController {
         UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
         if (userId != null && tenantId != null && !authorizationService.hasAccessToTenant(userId, tenantId)) {
             return ResponseEntity.status(403).build();
+        }
+        if (authentication instanceof ApiKeyAuthentication apiKey) {
+            if (tenantId != null && !tenantId.equals(apiKey.getTenantId())) return ResponseEntity.status(403).build();
+            tenantId = apiKey.getTenantId();
         }
         
         List<Schedule> schedules = scheduleService.listSchedules(tenantId);
@@ -78,6 +85,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
         
         Schedule updatedSchedule = scheduleService.updateSchedule(id, request);
         return ResponseEntity.ok(ScheduleResponse.from(updatedSchedule));
@@ -93,6 +101,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
         
         Schedule pausedSchedule = scheduleService.pauseSchedule(id);
         return ResponseEntity.ok(ScheduleResponse.from(pausedSchedule));
@@ -108,6 +117,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
         
         Schedule resumedSchedule = scheduleService.resumeSchedule(id);
         return ResponseEntity.ok(ScheduleResponse.from(resumedSchedule));
@@ -123,6 +133,7 @@ public class ScheduleController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
         
         scheduleService.deleteSchedule(id);
         return ResponseEntity.noContent().build();

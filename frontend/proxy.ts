@@ -1,10 +1,8 @@
-import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
-export async function middleware(request: NextRequest) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("nexus_token")
+export function proxy(request: NextRequest) {
+  const token = request.cookies.get("nexus_token")
   
   // Allow public routes
   if (request.nextUrl.pathname === "/" || 
@@ -13,7 +11,11 @@ export async function middleware(request: NextRequest) {
       request.nextUrl.pathname.startsWith("/forgot-password") ||
       request.nextUrl.pathname.startsWith("/features") ||
       request.nextUrl.pathname.startsWith("/use-cases") ||
-      request.nextUrl.pathname.startsWith("/docs")) {
+      request.nextUrl.pathname.startsWith("/docs") ||
+      request.nextUrl.pathname.startsWith("/security") ||
+      request.nextUrl.pathname.startsWith("/privacy") ||
+      request.nextUrl.pathname.startsWith("/terms") ||
+      request.nextUrl.pathname.startsWith("/acceptable-use")) {
     return NextResponse.next()
   }
 

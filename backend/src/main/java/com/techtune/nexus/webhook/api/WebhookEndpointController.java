@@ -1,6 +1,7 @@
 package com.techtune.nexus.webhook.api;
 
 import com.techtune.nexus.user.application.AuthorizationService;
+import com.techtune.nexus.security.ApiKeyAuthentication;
 import com.techtune.nexus.webhook.application.WebhookEndpointService;
 import com.techtune.nexus.webhook.domain.WebhookEndpoint;
 import com.techtune.nexus.webhook.rate.RateLimiter;
@@ -39,6 +40,7 @@ public class WebhookEndpointController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, request.tenantId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(request.tenantId())) return ResponseEntity.status(403).build();
         
         if (!rateLimiter.tryAcquire(request.tenantId().toString())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
@@ -63,6 +65,7 @@ public class WebhookEndpointController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, endpoint.getTenant().getId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(endpoint.getTenant().getId())) return ResponseEntity.status(403).build();
         
         return ResponseEntity.ok(WebhookEndpointResponse.from(endpoint));
     }
@@ -74,6 +77,10 @@ public class WebhookEndpointController {
         UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
         if (userId != null && tenantId != null && !authorizationService.hasAccessToTenant(userId, tenantId)) {
             return ResponseEntity.status(403).build();
+        }
+        if (authentication instanceof ApiKeyAuthentication apiKey) {
+            if (tenantId != null && !tenantId.equals(apiKey.getTenantId())) return ResponseEntity.status(403).build();
+            tenantId = apiKey.getTenantId();
         }
         
         List<WebhookEndpoint> endpoints = webhookEndpointService.listWebhookEndpoints(tenantId);
@@ -93,6 +100,7 @@ public class WebhookEndpointController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, existing.getTenant().getId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(existing.getTenant().getId())) return ResponseEntity.status(403).build();
         
         if (!rateLimiter.tryAcquire(existing.getTenant().getId().toString())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
@@ -118,6 +126,7 @@ public class WebhookEndpointController {
         if (userId != null && !authorizationService.hasAccessToTenant(userId, existing.getTenant().getId())) {
             return ResponseEntity.status(403).build();
         }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(existing.getTenant().getId())) return ResponseEntity.status(403).build();
         
         if (!rateLimiter.tryAcquire(existing.getTenant().getId().toString())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();

@@ -4,12 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.techtune.nexus.job.domain.Job;
 import com.techtune.nexus.job.domain.JobStatus;
 import com.techtune.nexus.job.persistence.JobRepository;
+import com.techtune.nexus.job.persistence.JobExecutionAttemptRepository;
 import com.techtune.nexus.metrics.JobMetrics;
 import com.techtune.nexus.tenant.domain.Tenant;
 import com.techtune.nexus.tenant.persistence.TenantRepository;
 import com.techtune.nexus.webhook.event.WebhookEventPublisher;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,31 +25,17 @@ public class JobService {
     private final TenantRepository tenantRepository;
     private final WebhookEventPublisher webhookEventPublisher;
     private final JobMetrics jobMetrics;
+    private final JobExecutionAttemptRepository attemptRepository;
 
-    public JobService(JobRepository jobRepository, TenantRepository tenantRepository, WebhookEventPublisher webhookEventPublisher, JobMetrics jobMetrics) {
+    public JobService(JobRepository jobRepository, TenantRepository tenantRepository, WebhookEventPublisher webhookEventPublisher, JobMetrics jobMetrics, JobExecutionAttemptRepository attemptRepository) {
         this.jobRepository = jobRepository;
         this.tenantRepository = tenantRepository;
         this.webhookEventPublisher = webhookEventPublisher;
         this.jobMetrics = jobMetrics;
-    }
-
-    private UUID getAuthenticatedTenantId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()) {
-            Object principal = auth.getPrincipal();
-            if (principal instanceof UUID) {
-                return (UUID) principal;
-            }
-        }
-        return null;
+        this.attemptRepository = attemptRepository;
     }
 
     public Job createJob(UUID tenantId, String jobType, JsonNode payload, Integer priority, Instant scheduledAt, Integer maxAttempts, Integer timeoutSeconds, String idempotencyKey, UUID scheduleId) {
-        UUID authenticatedTenantId = getAuthenticatedTenantId();
-        if (authenticatedTenantId != null && !authenticatedTenantId.equals(tenantId)) {
-            throw new IllegalArgumentException("Cannot create jobs for other tenants");
-        }
-        
         jobMetrics.recordSubmitted();
         
         Tenant tenant = tenantRepository.findById(tenantId)
@@ -83,21 +68,11 @@ public class JobService {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Job not found: " + id));
         
-        UUID authenticatedTenantId = getAuthenticatedTenantId();
-        if (authenticatedTenantId != null && !authenticatedTenantId.equals(job.getTenantId())) {
-            throw new IllegalArgumentException("Cannot access jobs from other tenants");
-        }
-        
         return job;
     }
 
     @Transactional(readOnly = true)
     public List<Job> listJobs(UUID tenantId, String status) {
-        UUID authenticatedTenantId = getAuthenticatedTenantId();
-        if (authenticatedTenantId != null) {
-            tenantId = authenticatedTenantId;
-        }
-        
         if (tenantId != null && status != null) {
             return jobRepository.findByTenantIdAndStatus(tenantId, JobStatus.valueOf(status));
         } else if (tenantId != null) {
@@ -107,6 +82,11 @@ public class JobService {
         } else {
             return jobRepository.findAll();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.techtune.nexus.job.domain.JobExecutionAttempt> listAttempts(UUID jobId) {
+        return attemptRepository.findByJobId(jobId);
     }
 
     @Transactional(readOnly = true)
@@ -167,11 +147,6 @@ public class JobService {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new IllegalArgumentException("Job not found: " + jobId));
         
-        UUID authenticatedTenantId = getAuthenticatedTenantId();
-        if (authenticatedTenantId != null && !authenticatedTenantId.equals(job.getTenantId())) {
-            throw new IllegalArgumentException("Cannot cancel jobs from other tenants");
-        }
-        
         job.cancel();
         Job savedJob = jobRepository.save(job);
         jobMetrics.recordCancelled();
@@ -183,11 +158,6 @@ public class JobService {
     public Job retryJob(UUID jobId, Instant scheduledAt) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new IllegalArgumentException("Job not found: " + jobId));
-
-        UUID authenticatedTenantId = getAuthenticatedTenantId();
-        if (authenticatedTenantId != null && !authenticatedTenantId.equals(job.getTenantId())) {
-            throw new IllegalArgumentException("Cannot retry jobs from other tenants");
-        }
 
         job.scheduleRetry(scheduledAt);
         job.retry();

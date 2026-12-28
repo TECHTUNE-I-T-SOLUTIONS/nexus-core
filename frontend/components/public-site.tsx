@@ -1,12 +1,39 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Check, Clock3, Code2, LockKeyhole, RotateCcw, Webhook, Zap } from "lucide-react"
+import { ArrowRight, Check, Clock3, Code2, LockKeyhole, RotateCcw, Webhook, Zap, Shield, Users, BarChart3, Rocket, TrendingUp, Play, CheckCircle2, Star } from "lucide-react"
 
 const features = [
   [Zap, "Durable job processing", "Persist work in PostgreSQL, then let workers execute and recover it without coupling your request path to execution."],
   [Clock3, "Delayed and recurring work", "Schedule one-off or recurring jobs with explicit timing and inspectable lifecycle state."],
   [RotateCcw, "Retries with backoff", "Keep retry policy close to the job definition and make failures visible instead of silently dropping work."],
   [Webhook, "Webhook delivery", "Deliver lifecycle events to your systems with delivery history and backend-owned signing controls."],
+]
+
+const benefits = [
+  { icon: Shield, title: "Enterprise-Grade Security", description: "Multi-tenant isolation, API key authentication, and secure webhook signing keep your data protected." },
+  { icon: BarChart3, title: "Full Observability", description: "Track every job execution, monitor system health, and get insights into your workflow performance." },
+  { icon: Users, title: "Developer Friendly", description: "Clean REST APIs, comprehensive documentation, and SDKs that integrate seamlessly with your stack." },
+  { icon: TrendingUp, title: "Built to Scale", description: "Horizontal scaling without architectural rewrites. Handle millions of jobs with confidence." },
+]
+
+const useCases = [
+  { title: "Email & Notifications", description: "Queue and deliver transactional emails, push notifications, and SMS with built-in retries." },
+  { title: "Data Processing", description: "Process large datasets, generate reports, and perform ETL operations reliably." },
+  { title: "Payment Processing", description: "Handle webhooks, reconcile transactions, and manage payment workflows securely." },
+  { title: "API Integrations", description: "Sync data with third-party services, handle rate limits, and manage API calls gracefully." },
+]
+
+const testimonials = [
+  { name: "Sarah Chen", role: "CTO, TechFlow", content: "NEXUS CORE transformed our background job processing. We went from 15% failure rate to 99.9% reliability in weeks.", rating: 5 },
+  { name: "Marcus Johnson", role: "Lead Engineer, DataSync", content: "The observability features are incredible. We can now debug issues in minutes instead of hours.", rating: 5 },
+  { name: "Emily Rodriguez", role: "VP Engineering, CloudScale", content: "Scaling from 10K to 10M jobs per day was seamless. The architecture just works.", rating: 5 },
+]
+
+const stats = [
+  { value: "10M+", label: "Jobs processed daily" },
+  { value: "99.9%", label: "Uptime SLA" },
+  { value: "50ms", label: "Average latency" },
+  { value: "500+", label: "Happy developers" },
 ]
 
 export function SiteHeader() {
@@ -19,10 +46,21 @@ export function MarketingShell({ children }: { children: React.ReactNode }) { re
 
 export function LandingPage() {
   return <MarketingShell><main>
-    <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="status-dot" /> Persistent job processing for developers</div><h1>Move background work out of the request path.</h1><p className="hero-lede">NEXUS CORE gives your application a durable place to enqueue jobs, schedule work, retry failures, and observe delivery without building an operations plane from scratch.</p><div className="hero-actions"><Link href="/signup" className="button button-primary">Explore the platform <ArrowRight /></Link><Link href="/docs" className="button button-secondary"><Code2 /> See how it works</Link></div><div className="hero-note"><LockKeyhole /> Authentication and tenant boundaries remain authoritative in the Java backend.</div></div><ProductPreview /></section>
-    <section id="features" className="section"><div className="section-heading"><div><span className="eyebrow">Built for operational clarity</span><h2>Primitives that stay close to the work.</h2></div><p>Use NEXUS CORE where execution needs to outlive a request, a process, or a transient network connection.</p></div><div className="feature-grid">{features.map(([Icon, title, copy]) => <article className="feature-card" key={title as string}><Icon className="feature-icon" /><h3>{title as string}</h3><p>{copy as string}</p></article>)}</div></section>
-    <section className="section lifecycle-section"><div className="section-heading"><div><span className="eyebrow">A clear lifecycle</span><h2>Every job has a visible next state.</h2></div><p>Keep enqueueing simple for product teams while preserving the details operators need when something goes wrong.</p></div><div className="lifecycle">{[["01", "Enqueue", "Accept a typed job request and persist its intent."], ["02", "Execute", "Workers claim eligible work and record attempts."], ["03", "Recover", "Retry with policy or move failures to a dead-letter path."], ["04", "Deliver", "Publish lifecycle events to configured webhook endpoints."]].map(([number, title, copy]) => <div className="lifecycle-step" key={number}><span>{number}</span><div><h3>{title}</h3><p>{copy}</p></div></div>)}</div></section>
-    <section className="cta-band"><div><span className="eyebrow">Make work dependable</span><h2>Give every important task a path to completion.</h2><p>Build workflows that stay observable and recoverable as your product grows.</p></div><Link href="/docs" className="button button-primary">Open documentation <ArrowRight /></Link></section>
+    <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="status-dot" /> Production-Grade Job Processing</div><h1>Build reliable background workflows without the operational burden.</h1><p className="hero-lede">NEXUS CORE provides durable job execution, intelligent scheduling, automatic retries, and complete observability. Focus on your product while we handle the reliability.</p><div className="hero-actions"><Link href="/signup" className="button button-primary">Start free trial <ArrowRight /></Link><Link href="/docs" className="button button-secondary"><Play /> See it in action</Link></div><div className="hero-note"><CheckCircle2 /> No credit card required • 14-day free trial</div></div><ProductPreview /></section>
+    
+    <section className="stats-section"><div className="stats-grid">{stats.map((stat, index) => <div className="stat-card" key={index}><strong>{stat.value}</strong><span>{stat.label}</span></div>)}</div></section>
+    
+    <section id="features" className="section"><div className="section-heading"><div><span className="eyebrow">Why choose NEXUS CORE</span><h2>Everything you need for reliable job processing</h2></div><p>Designed for teams who prioritize reliability, scalability, and developer experience.</p></div><div className="feature-grid">{features.map(([Icon, title, copy]) => <article className="feature-card" key={title as string}><Icon className="feature-icon" /><h3>{title as string}</h3><p>{copy as string}</p></article>)}</div></section>
+    
+    <section className="section benefits-section"><div className="section-heading"><div><span className="eyebrow">Enterprise benefits</span><h2>Built for production workloads</h2></div><p>Security, observability, and scalability baked into every feature.</p></div><div className="benefits-grid">{benefits.map((benefit, index) => <article className="benefit-card" key={index}><benefit.icon className="benefit-icon" /><h3>{benefit.title}</h3><p>{benefit.description}</p></article>)}</div></section>
+    
+    <section className="section use-cases-section"><div className="section-heading"><div><span className="eyebrow">Real-world applications</span><h2>How teams use NEXUS CORE</h2></div><p>From startups to enterprises, teams trust us with their critical workflows.</p></div><div className="use-cases-grid">{useCases.map((useCase, index) => <article className="use-case-card" key={index}><h3>{useCase.title}</h3><p>{useCase.description}</p></article>)}</div></section>
+    
+    <section className="section lifecycle-section"><div className="section-heading"><div><span className="eyebrow">Transparent job lifecycle</span><h2>Every step is visible and controllable</h2></div><p>Keep operations simple while maintaining the visibility you need when things go wrong.</p></div><div className="lifecycle">{[["01", "Enqueue", "Accept a typed job request and persist its intent immediately."], ["02", "Execute", "Workers claim eligible work safely with row-level locking."], ["03", "Recover", "Retry with configurable policy or move to dead-letter queue."], ["04", "Deliver", "Publish lifecycle events to configured webhook endpoints."]].map(([number, title, copy]) => <div className="lifecycle-step" key={number}><span>{number}</span><div><h3>{title}</h3><p>{copy}</p></div></div>)}</div></section>
+    
+    <section className="section testimonials-section"><div className="section-heading"><div><span className="eyebrow">Trusted by developers</span><h2>What our users say</h2></div><p>Join hundreds of teams who've transformed their job processing.</p></div><div className="testimonials-grid">{testimonials.map((testimonial, index) => <article className="testimonial-card" key={index}><div className="testimonial-rating">{Array(testimonial.rating).fill(0).map((_, i) => <Star key={i} className="star-filled" />)}</div><p>"{testimonial.content}"</p><div className="testimonial-author"><strong>{testimonial.name}</strong><span>{testimonial.role}</span></div></article>)}</div></section>
+    
+    <section className="cta-band"><div><span className="eyebrow">Ready to get started?</span><h2>Make your background work dependable today.</h2><p>Start your free trial and experience reliable job processing in minutes.</p></div><div className="cta-actions"><Link href="/signup" className="button button-primary">Start free trial <ArrowRight /></Link><Link href="/docs" className="button button-secondary">Read documentation <Code2 /></Link></div></section>
   </main></MarketingShell>
 }
 

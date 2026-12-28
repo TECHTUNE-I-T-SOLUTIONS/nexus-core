@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class AuthorizationService {
@@ -26,6 +27,12 @@ public class AuthorizationService {
             return ((com.techtune.nexus.security.auth.UserPrincipal) authentication.getPrincipal()).getUserId();
         }
         return null;
+    }
+
+    public List<UUID> getUserTenantIds(UUID userId) {
+        return membershipRepository.findByUserId(userId).stream()
+                .map(membership -> membership.getTenant().getId())
+                .toList();
     }
 
     public boolean hasRoleInTenant(UUID userId, UUID tenantId, MembershipRole role) {
