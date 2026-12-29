@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { Pencil, Plus, RotateCw, Trash2, Webhook } from "lucide-react"
 import toast from "react-hot-toast"
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/ui"
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/field"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { DeliveryStatusBadge, JsonBlock, PageHeader, Toolbar, formatDate, shortId } from "@/components/dashboard/shared"
-import { WebhookModal } from "@/components/dashboard/webhook-modal"
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 import { deleteWebhook, fetchWebhookDeliveries, fetchWebhooks, replayWebhookDelivery, type WebhookDelivery, type WebhookEndpoint } from "@/lib/api-client"
 
@@ -20,8 +20,6 @@ export function WebhooksPage() {
   const [deliveryStatus, setDeliveryStatus] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState<WebhookEndpoint | null>(null)
   const [deleting, setDeleting] = useState<WebhookEndpoint | null>(null)
   const [replaying, setReplaying] = useState("")
   const [expanded, setExpanded] = useState("")
@@ -51,7 +49,7 @@ export function WebhooksPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Webhooks" description="Signed event delivery to your endpoints, with a replayable delivery log."
-        actions={<Button onClick={() => { setEditing(null); setModalOpen(true) }} disabled={!tenantId}><Plus className="size-4" /> Create webhook</Button>} />
+        actions={<Link href="/dashboard/webhooks/create"><Button disabled={!tenantId}><Plus className="size-4" /> Create webhook</Button></Link>} />
 
       <Card className="overflow-hidden">
         <div className="flex items-center gap-1 border-b border-[var(--border)] px-4 pt-3">
@@ -68,7 +66,7 @@ export function WebhooksPage() {
             : error ? <ErrorState message={error} onRetry={load} />
             : webhooks.length === 0 ? (
               <EmptyState title="No webhooks yet" description="Create an endpoint to receive job events." icon={<Webhook className="size-5" />}
-                action={tenantId ? <Button onClick={() => { setEditing(null); setModalOpen(true) }}><Plus className="size-4" /> Create webhook</Button> : undefined} />
+                action={tenantId ? <Link href="/dashboard/webhooks/create"><Button><Plus className="size-4" /> Create webhook</Button></Link> : undefined} />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {webhooks.map(webhook => (
@@ -82,7 +80,6 @@ export function WebhooksPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Button variant="ghost" size="icon" aria-label="Edit webhook" onClick={() => { setEditing(webhook); setModalOpen(true) }}><Pencil className="size-4" /></Button>
                       <Button variant="ghost" size="icon" aria-label="Delete webhook" onClick={() => setDeleting(webhook)}><Trash2 className="size-4 text-[var(--danger)]" /></Button>
                     </div>
                   </li>
@@ -133,7 +130,6 @@ export function WebhooksPage() {
         )}
       </Card>
 
-      <WebhookModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSuccess={load} tenantId={tenantId} webhook={editing} />
       <ConfirmDialog isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} variant="danger" title="Delete webhook" confirmText="Delete webhook"
         message={`Delete ${deleting?.url}? Pending deliveries for it stop being sent.`}
         onConfirm={async () => {

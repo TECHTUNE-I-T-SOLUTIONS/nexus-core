@@ -8,7 +8,7 @@ import { Stat, JobStatusBadge, formatDate, relativeTime } from "@/components/das
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 import { fetchJobs, fetchSchedules, fetchWebhooks, type Job, type Schedule, type WebhookEndpoint } from "@/lib/api-client"
 
-export function OverviewPage({ onOpenJob }: { onOpenJob: (id: string) => void }) {
+export function OverviewPage() {
   const { tenantId, tenant, loading: workspaceLoading } = useWorkspace()
   const [jobs, setJobs] = useState<Job[]>([])
   const [schedules, setSchedules] = useState<Schedule[]>([])
@@ -66,12 +66,12 @@ export function OverviewPage({ onOpenJob }: { onOpenJob: (id: string) => void })
             <ul className="divide-y divide-[var(--border)]">
               {recent.map(job => (
                 <li key={job.id}>
-                  <button onClick={() => onOpenJob(job.id)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[var(--muted)]/60">
+                  <Link href={`/dashboard/jobs`} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[var(--muted)]/60">
                     <JobStatusBadge status={job.status} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--foreground)]">{job.jobType}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--foreground)]">{job.title || job.jobType}</span>
                     <span className="hidden text-xs text-[var(--muted-foreground)] sm:inline">{relativeTime(job.createdAt)}</span>
                     <ArrowRight className="size-3.5 text-[var(--muted-foreground)]" />
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -130,11 +130,11 @@ export function OverviewPage({ onOpenJob }: { onOpenJob: (id: string) => void })
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {[...schedules].sort((a, b) => new Date(a.nextExecutionAt ?? 0).getTime() - new Date(b.nextExecutionAt ?? 0).getTime()).slice(0, 6).map(schedule => (
               <li key={schedule.id} className="rounded-lg border border-[var(--border)] px-3 py-2.5">
-                <div className="flex items-center gap-2">
+                <Link href="/dashboard/schedules" className="flex items-center gap-2 hover:bg-[var(--muted)]/60 rounded">
                   <span className={`size-2 rounded-full ${schedule.enabled ? "bg-[var(--success)]" : "bg-[var(--muted-foreground)]/50"}`} />
-                  <span className="truncate text-sm font-medium text-[var(--foreground)]">{schedule.jobType}</span>
+                  <span className="truncate text-sm font-medium text-[var(--foreground)]">{schedule.title || schedule.jobType}</span>
                   <code className="ml-auto rounded bg-[var(--muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">{schedule.cronExpression}</code>
-                </div>
+                </Link>
                 <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">{schedule.enabled ? `Next ${formatDate(schedule.nextExecutionAt)}` : "Paused"}</p>
               </li>
             ))}

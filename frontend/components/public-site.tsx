@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Check, Clock3, Code2, LockKeyhole, RotateCcw, Webhook, Zap, Shield, Users, BarChart3, Rocket, TrendingUp, Play, CheckCircle2, Star } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 const features = [
   [Zap, "Durable job processing", "Persist work in PostgreSQL, then let workers execute and recover it without coupling your request path to execution."],
@@ -37,7 +38,7 @@ const stats = [
 ]
 
 export function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand"><span className="brand-mark"><Image src="/logo.png" alt="NEXUS CORE" width={36} height={36} /></span><span><strong>NEXUS</strong><small>CORE</small></span></Link><nav className="site-nav"><Link href="/features">Features</Link><Link href="/use-cases">Use cases</Link><Link href="/docs">Docs</Link></nav><div className="header-actions"><Link href="/login" className="header-link">Sign in</Link><Link href="/signup" className="button button-primary button-small">Get started <ArrowRight /></Link></div></header>
+  return <header className="site-header"><Link href="/" className="brand"><span className="brand-mark"><Image src="/logo.png" alt="NEXUS CORE" width={36} height={36} /></span><span><strong>NEXUS</strong><small>CORE</small></span></Link><nav className="site-nav"><Link href="/features">Features</Link><Link href="/use-cases">Use cases</Link><Link href="/docs">Docs</Link></nav><div className="header-actions"><ThemeToggle /><Link href="/login" className="header-link">Sign in</Link><Link href="/signup" className="button button-primary button-small">Get started <ArrowRight /></Link></div></header>
 }
 
 export function SiteFooter() { return <footer className="site-footer"><div className="brand"><span className="brand-mark"><Image src="/logo.png" alt="NEXUS CORE" width={36} height={36} /></span><span><strong>NEXUS</strong><small>CORE</small></span></div><p>Reliable execution infrastructure for modern applications.</p><div className="footer-links"><Link href="/features">Platform</Link><Link href="/docs">Documentation</Link><Link href="/security">Security</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/acceptable-use">Acceptable use</Link></div></footer> }

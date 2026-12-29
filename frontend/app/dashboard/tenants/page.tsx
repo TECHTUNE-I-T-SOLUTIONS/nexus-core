@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation"
-import Dashboard from "@/components/dashboard"
 import { getAuthUser } from "@/app/actions/auth"
+import { TenantsPage } from "@/components/dashboard/tenants"
 
 export default async function Page() {
   const user = await getAuthUser()
   if (!user) redirect("/login?next=/dashboard/tenants")
-  return <Dashboard user={user} initialActive="Tenants" />
+  return <TenantsPage />
 }

@@ -9,6 +9,7 @@ interface WorkspaceValue {
   tenant?: Tenant
   loading: boolean
   error: string
+  needsOnboarding: boolean
   setTenantId: (id: string) => void
   reload: () => Promise<void>
 }
@@ -21,6 +22,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [tenantId, setTenantIdState] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [checkedOnboarding, setCheckedOnboarding] = useState(false)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -38,6 +40,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setError(err instanceof Error ? err.message : "Failed to load workspaces")
     } finally {
       setLoading(false)
+      setCheckedOnboarding(true)
     }
   }, [])
 
@@ -48,10 +51,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, id)
   }, [])
 
+  const needsOnboarding = useMemo(() => {
+    return !loading && checkedOnboarding && tenants.length === 0
+  }, [loading, checkedOnboarding, tenants.length])
+
   const value = useMemo<WorkspaceValue>(() => ({
     tenants, tenantId, tenant: tenants.find(tenant => tenant.id === tenantId),
-    loading, error, setTenantId, reload,
-  }), [tenants, tenantId, loading, error, setTenantId, reload])
+    loading, error, needsOnboarding, setTenantId, reload,
+  }), [tenants, tenantId, loading, error, needsOnboarding, setTenantId, reload])
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
 }

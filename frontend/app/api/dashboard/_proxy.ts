@@ -7,12 +7,19 @@ export async function proxy(request: Request, path: string) {
   const token = (await cookies()).get("nexus_token")?.value
   if (!token) return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
   const incoming = new URL(request.url)
+  
+  // Read body once and store it
+  let bodyText: string | null = null
+  if (request.method !== "GET" && request.method !== "DELETE") {
+    bodyText = await request.text()
+  }
+  
   if (path === "/api/v1/auth/create-tenant") {
-    const body = await request.clone().json().catch(() => ({})) as Record<string, unknown>
+    const body = JSON.parse(bodyText || "{}") as Record<string, unknown>
     if (typeof body.tenantName !== "string" || body.tenantName.trim().length < 2 || body.tenantName.trim().length > 100) return NextResponse.json({ error: "Workspace name must be between 2 and 100 characters" }, { status: 400 })
   }
   if (path === "/api/v1/jobs/test-request") {
-    const body = await request.clone().json().catch(() => ({})) as Record<string, unknown>
+    const body = JSON.parse(bodyText || "{}") as Record<string, unknown>
     const tenantsResponse = await fetch(new URL("/api/v1/auth/me/tenants", API_URL), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }).catch(() => null)
     if (!tenantsResponse?.ok) return NextResponse.json({ error: "Unable to verify workspace membership" }, { status: tenantsResponse?.status || 502 })
     const tenants = await tenantsResponse.json() as Array<{ id: string }>
@@ -29,9 +36,9 @@ export async function proxy(request: Request, path: string) {
     }
     if (request.method === "GET" && !incoming.searchParams.has("tenantId") && tenants.length !== 1) return Response.json({ error: "Select a workspace to view these resources" }, { status: 409 })
     if (request.method !== "GET" && tenants.length === 1) {
-      const body = await request.clone().json().catch(() => ({})) as Record<string, unknown>
+      const body = JSON.parse(bodyText || "{}") as Record<string, unknown>
       body.tenantId = tenants[0].id
-      request = new Request(request, { body: JSON.stringify(body) })
+      bodyText = JSON.stringify(body)
     }
   }
   const url = new URL(path, API_URL)
@@ -40,7 +47,7 @@ export async function proxy(request: Request, path: string) {
     const upstream = await fetch(url, {
       method: request.method,
       headers: { Authorization: `Bearer ${token}`, ...(request.method !== "GET" && request.method !== "DELETE" ? { "Content-Type": "application/json" } : {}) },
-      body: request.method === "GET" || request.method === "DELETE" ? undefined : await request.text(),
+      body: bodyText,
       cache: "no-store",
     })
     const body = await upstream.text()

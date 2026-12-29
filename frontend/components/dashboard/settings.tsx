@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Copy, LogOut, UserRound } from "lucide-react"
+import { Copy, LogOut, UserRound, AlertTriangle } from "lucide-react"
 import toast from "react-hot-toast"
 import { Badge, Card } from "@/components/ui"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ export function SettingsPage({ user }: { user: { id?: string; fullName: string; 
   const { tenant, tenants, tenantId } = useWorkspace()
   const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
+  const [showLogoutModal, setShowLogoutModal] = useState(false)
 
   const signOut = async () => {
     setSigningOut(true)
@@ -48,7 +49,7 @@ export function SettingsPage({ user }: { user: { id?: string; fullName: string; 
               </dd>
             </div>
           </dl>
-          <Button variant="outline" className="mt-5" onClick={signOut} disabled={signingOut}><LogOut className="size-4" /> {signingOut ? "Signing out…" : "Sign out"}</Button>
+          <Button variant="outline" className="mt-5" onClick={() => setShowLogoutModal(true)} disabled={signingOut}><LogOut className="size-4" /> {signingOut ? "Signing out…" : "Sign out"}</Button>
         </Card>
 
         <Card className="p-5">
@@ -78,6 +79,34 @@ export function SettingsPage({ user }: { user: { id?: string; fullName: string; 
           </p>
         </Card>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <>
+          <div className="fixed inset-0 z-50 bg-[#101828]/50 backdrop-blur-sm" onClick={() => setShowLogoutModal(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xl">
+              <div className="flex items-start gap-4">
+                <div className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--warning)]/10 text-[var(--warning)]">
+                  <AlertTriangle className="size-6" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-display text-lg font-semibold text-[var(--foreground)]">Sign out</h3>
+                  <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                    Are you sure you want to sign out? You will need to sign in again to access your workspace.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="ghost" onClick={() => setShowLogoutModal(false)}>Cancel</Button>
+                <Button variant="destructive" onClick={() => { setShowLogoutModal(false); signOut() }} disabled={signingOut}>
+                  {signingOut ? "Signing out…" : "Sign out"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

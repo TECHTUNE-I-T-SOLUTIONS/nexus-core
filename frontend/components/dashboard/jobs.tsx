@@ -1,13 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Ban, ListChecks, Plus, RotateCcw, Search } from "lucide-react"
+import Link from "next/link"
+import { Ban, ListChecks, Plus, RotateCcw, Search, Pencil } from "lucide-react"
 import toast from "react-hot-toast"
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/ui"
 import { Button } from "@/components/ui/button"
 import { Input, Select } from "@/components/ui/field"
 import { JobStatusBadge, PageHeader, Toolbar, formatDate, shortId } from "@/components/dashboard/shared"
-import { JobModal } from "@/components/dashboard/job-modal"
 import { JobDetailModal } from "@/components/dashboard/job-detail-modal"
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 import { cancelJob, fetchJobs, retryJob, type Job } from "@/lib/api-client"
@@ -23,7 +23,6 @@ export function JobsPage() {
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [creating, setCreating] = useState(false)
   const [detailId, setDetailId] = useState<string>()
   const [busyId, setBusyId] = useState("")
 
@@ -55,7 +54,7 @@ export function JobsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Jobs" description="Inspect, cancel and retry every job in this workspace."
-        actions={<Button onClick={() => setCreating(true)} disabled={!tenantId}><Plus className="size-4" /> Submit job</Button>} />
+        actions={<Link href="/dashboard/jobs/create"><Button disabled={!tenantId}><Plus className="size-4" /> Submit job</Button></Link>} />
 
       <Card className="overflow-hidden">
         <Toolbar>
@@ -77,7 +76,7 @@ export function JobsPage() {
             <EmptyState title={jobs.length ? "No matching jobs" : "No jobs yet"}
               description={jobs.length ? "Adjust the filters to see more." : "Submit your first job to get started."}
               icon={<ListChecks className="size-5" />}
-              action={!jobs.length && tenantId ? <Button onClick={() => setCreating(true)}><Plus className="size-4" /> Submit job</Button> : undefined} />
+              action={!jobs.length && tenantId ? <Link href="/dashboard/jobs/create"><Button><Plus className="size-4" /> Submit job</Button></Link> : undefined} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
@@ -96,7 +95,7 @@ export function JobsPage() {
                       <td className="px-4 py-3"><JobStatusBadge status={job.status} /></td>
                       <td className="px-4 py-3">
                         <button onClick={() => setDetailId(job.id)} className="text-left">
-                          <span className="block font-medium text-[var(--foreground)]">{job.jobType}</span>
+                          <span className="block font-medium text-[var(--foreground)]">{job.title || job.jobType}</span>
                           <span className="block font-mono text-[11px] text-[var(--muted-foreground)]">{shortId(job.id)} · priority {job.priority}</span>
                         </button>
                       </td>
@@ -105,6 +104,9 @@ export function JobsPage() {
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1.5">
                           <Button variant="ghost" size="sm" onClick={() => setDetailId(job.id)}>View</Button>
+                          <Link href={`/dashboard/jobs/edit/${job.id}`}>
+                            <Button variant="ghost" size="sm"><Pencil className="size-3.5" /></Button>
+                          </Link>
                           {cancellable.has(job.status) && <Button variant="outline" size="sm" onClick={() => act(job, "cancel")} disabled={busyId === job.id}><Ban className="size-3.5" /> Cancel</Button>}
                           {retryable.has(job.status) && <Button variant="outline" size="sm" onClick={() => act(job, "retry")} disabled={busyId === job.id}><RotateCcw className="size-3.5" /> Retry</Button>}
                         </div>
@@ -117,7 +119,6 @@ export function JobsPage() {
           )}
       </Card>
 
-      <JobModal isOpen={creating} onClose={() => setCreating(false)} onSuccess={load} tenantId={tenantId} />
       <JobDetailModal isOpen={Boolean(detailId)} onClose={() => setDetailId(undefined)} jobId={detailId} onChanged={load} />
     </div>
   )

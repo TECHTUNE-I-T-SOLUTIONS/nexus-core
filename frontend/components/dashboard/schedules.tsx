@@ -1,13 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { CalendarClock, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import toast from "react-hot-toast"
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/ui"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PageHeader, Toolbar, formatDate, relativeTime } from "@/components/dashboard/shared"
-import { ScheduleModal } from "@/components/dashboard/schedule-modal"
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 import { deleteSchedule, fetchSchedules, updateScheduleState, type Schedule } from "@/lib/api-client"
 
@@ -16,8 +16,6 @@ export function SchedulesPage() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [editing, setEditing] = useState<Schedule | null>(null)
-  const [modalOpen, setModalOpen] = useState(false)
   const [deleting, setDeleting] = useState<Schedule | null>(null)
   const [busyId, setBusyId] = useState("")
 
@@ -44,7 +42,7 @@ export function SchedulesPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Schedules" description="Recurring jobs on a cron expression, with pause and resume."
-        actions={<Button onClick={() => { setEditing(null); setModalOpen(true) }} disabled={!tenantId}><Plus className="size-4" /> Create schedule</Button>} />
+        actions={<Link href="/dashboard/schedules/create"><Button disabled={!tenantId}><Plus className="size-4" /> Create schedule</Button></Link>} />
 
       <Card className="overflow-hidden">
         <Toolbar>
@@ -55,7 +53,7 @@ export function SchedulesPage() {
           : error ? <ErrorState message={error} onRetry={load} />
           : schedules.length === 0 ? (
             <EmptyState title="No schedules yet" description="Create a schedule to run work automatically." icon={<CalendarClock className="size-5" />}
-              action={tenantId ? <Button onClick={() => { setEditing(null); setModalOpen(true) }}><Plus className="size-4" /> Create schedule</Button> : undefined} />
+              action={tenantId ? <Link href="/dashboard/schedules/create"><Button><Plus className="size-4" /> Create schedule</Button></Link> : undefined} />
           ) : (
             <ul className="divide-y divide-[var(--border)]">
               {schedules.map(schedule => (
@@ -63,7 +61,7 @@ export function SchedulesPage() {
                   <span className={`size-2 shrink-0 rounded-full ${schedule.enabled ? "bg-[var(--success)]" : "bg-[var(--muted-foreground)]/50"}`} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-[var(--foreground)]">{schedule.jobType}</span>
+                      <span className="font-medium text-[var(--foreground)]">{schedule.title || schedule.jobType}</span>
                       <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted-foreground)]">{schedule.cronExpression}</code>
                       <span className="text-[11px] text-[var(--muted-foreground)]">{schedule.timezone}</span>
                     </div>
@@ -74,10 +72,12 @@ export function SchedulesPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
+                    <Link href={`/dashboard/schedules/edit/${schedule.id}`}>
+                      <Button variant="ghost" size="icon" aria-label="Edit schedule"><Pencil className="size-4" /></Button>
+                    </Link>
                     <Button variant="outline" size="sm" onClick={() => toggle(schedule)} disabled={busyId === schedule.id}>
                       {schedule.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />} {schedule.enabled ? "Pause" : "Resume"}
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Edit schedule" onClick={() => { setEditing(schedule); setModalOpen(true) }}><Pencil className="size-4" /></Button>
                     <Button variant="ghost" size="icon" aria-label="Delete schedule" onClick={() => setDeleting(schedule)}><Trash2 className="size-4 text-[var(--danger)]" /></Button>
                   </div>
                 </li>
@@ -86,7 +86,6 @@ export function SchedulesPage() {
           )}
       </Card>
 
-      <ScheduleModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSuccess={load} tenantId={tenantId} schedule={editing} />
       <ConfirmDialog isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} variant="danger" title="Delete schedule" confirmText="Delete schedule"
         message={`Delete the schedule for "${deleting?.jobType}"? Jobs it already created are kept.`}
         onConfirm={async () => {
