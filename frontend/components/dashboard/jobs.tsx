@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Ban, ListChecks, Plus, RotateCcw, Search, Pencil } from "lucide-react"
+import { Ban, ListChecks, Plus, RotateCcw, Search, Pencil, ExternalLink } from "lucide-react"
 import toast from "react-hot-toast"
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/ui"
 import { Button } from "@/components/ui/button"
@@ -104,6 +104,9 @@ export function JobsPage() {
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1.5">
                           <Button variant="ghost" size="sm" onClick={() => setDetailId(job.id)}>View</Button>
+                          <Link href={`/dashboard/jobs/${job.id}`}>
+                            <Button variant="ghost" size="sm"><ExternalLink className="size-3.5" /></Button>
+                          </Link>
                           <Link href={`/dashboard/jobs/edit/${job.id}`}>
                             <Button variant="ghost" size="sm"><Pencil className="size-3.5" /></Button>
                           </Link>

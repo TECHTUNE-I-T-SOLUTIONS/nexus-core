@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { CalendarClock, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
+import { CalendarClock, Pause, Pencil, Play, Plus, Trash2, ExternalLink } from "lucide-react"
 import toast from "react-hot-toast"
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/ui"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PageHeader, Toolbar, formatDate, relativeTime } from "@/components/dashboard/shared"
+import { ScheduleDetailModal } from "@/components/dashboard/schedule-detail-modal"
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 import { deleteSchedule, fetchSchedules, updateScheduleState, type Schedule } from "@/lib/api-client"
 
@@ -18,6 +19,7 @@ export function SchedulesPage() {
   const [error, setError] = useState("")
   const [deleting, setDeleting] = useState<Schedule | null>(null)
   const [busyId, setBusyId] = useState("")
+  const [detailId, setDetailId] = useState<string>()
 
   const load = useCallback(async () => {
     if (!tenantId) { setSchedules([]); setLoading(false); return }
@@ -72,6 +74,10 @@ export function SchedulesPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
+                    <Button variant="ghost" size="sm" onClick={() => setDetailId(schedule.id)}>View</Button>
+                    <Link href={`/dashboard/schedules/${schedule.id}`}>
+                      <Button variant="ghost" size="icon" aria-label="Open details"><ExternalLink className="size-4" /></Button>
+                    </Link>
                     <Link href={`/dashboard/schedules/edit/${schedule.id}`}>
                       <Button variant="ghost" size="icon" aria-label="Edit schedule"><Pencil className="size-4" /></Button>
                     </Link>
@@ -93,6 +99,8 @@ export function SchedulesPage() {
           try { await deleteSchedule(deleting.id); toast.success("Schedule deleted"); await load() }
           catch (err) { toast.error(err instanceof Error ? err.message : "Failed to delete schedule") }
         }} />
+
+      <ScheduleDetailModal isOpen={Boolean(detailId)} onClose={() => setDetailId(undefined)} scheduleId={detailId} onChanged={load} />
     </div>
   )
 }
