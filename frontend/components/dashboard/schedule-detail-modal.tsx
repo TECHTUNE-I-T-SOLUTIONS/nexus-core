@@ -20,11 +20,10 @@ export function ScheduleDetailModal({ isOpen, onClose, scheduleId, onChanged }: 
     if (!scheduleId) return
     setLoading(true); setError("")
     try {
-      const [scheduleData, jobsData] = await Promise.all([
-        fetchSchedule(scheduleId),
-        fetchJobs(schedule.tenantId || "").catch(() => [])
-      ])
+      const scheduleData = await fetchSchedule(scheduleId)
       setSchedule(scheduleData)
+      // Fetch recent jobs for this workspace
+      const jobsData = await fetchJobs(scheduleData.tenantId || "").catch(() => [])
       // Filter jobs that might be related to this schedule (by matching job type and recent creation)
       const relatedJobs = jobsData
         .filter(job => job.jobType === scheduleData.jobType)
@@ -62,7 +61,7 @@ export function ScheduleDetailModal({ isOpen, onClose, scheduleId, onChanged }: 
       {loading ? <LoadingState label="Loading schedule" /> : error ? <ErrorState message={error} onRetry={load} /> : !schedule ? <EmptyState title="No schedule selected" /> : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={schedule.enabled ? "success" : "muted"}>{schedule.enabled ? "Active" : "Paused"}</Badge>
+            <Badge tone={schedule.enabled ? "success" : "neutral"}>{schedule.enabled ? "Active" : "Paused"}</Badge>
             <Badge tone="info">{schedule.jobType}</Badge>
             <span className="text-xs text-[var(--muted-foreground)]">Created {formatDate(schedule.createdAt)}</span>
           </div>
@@ -115,7 +114,7 @@ export function ScheduleDetailModal({ isOpen, onClose, scheduleId, onChanged }: 
               )}
             </dl>
           </div>
-          {schedule.payload && (
+          {schedule.payload != null && (
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Payload</p>
               <JsonBlock value={schedule.payload} />

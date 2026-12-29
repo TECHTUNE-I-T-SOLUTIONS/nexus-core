@@ -78,7 +78,7 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
         <div className="space-y-5">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
             <div className="flex flex-wrap items-center gap-2 mb-4">
-              <Badge tone={schedule.enabled ? "success" : "muted"}>{schedule.enabled ? "Active" : "Paused"}</Badge>
+              <Badge tone={schedule.enabled ? "success" : "neutral"}>{schedule.enabled ? "Active" : "Paused"}</Badge>
               <Badge tone="info">{schedule.jobType}</Badge>
               <span className="text-xs text-[var(--muted-foreground)]">Created {formatDate(schedule.createdAt)}</span>
             </div>
@@ -135,7 +135,7 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
             </dl>
           </div>
 
-          {schedule.payload && (
+          {schedule.payload != null && (
             <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Payload</p>
               <JsonBlock value={schedule.payload} />
