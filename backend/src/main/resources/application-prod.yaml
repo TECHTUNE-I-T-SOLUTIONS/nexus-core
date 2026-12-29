@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: nexus-core
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          time_zone: UTC
+  h2:
+    console:
+      enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+    metrics:
+      export:
+        prometheus:
+          enabled: true
+
+logging:
+  level:
+    com.techtune.nexus: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+nexus:
+  worker:
+    enabled: true
+    polling-interval: 5s
+    batch-size: 10
+    concurrency: 5
+    lease-duration-seconds: 60
+    worker-id: ${WORKER_ID:}
+  scheduler:
+    enabled: true
+    polling-interval: 60s
+  webhook:
+    delivery:
+      enabled: true
+      polling-interval: 30s
+      batch-size: 10
+      max-retries: 3
+      connection-timeout-seconds: 10
+      response-timeout-seconds: 30
+      lease-duration-seconds: 300
+    encryption:
+      enabled: ${WEBHOOK_ENCRYPTION_ENABLED:false}
+      key: ${WEBHOOK_ENCRYPTION_KEY:}
+    rate-limit:
+      max-requests: 100
+      window-seconds: 60
+  auth:
+    email:
+      enabled: ${EMAIL_ENABLED:true}
+      provider: ${EMAIL_PROVIDER:zoho}
+      host: ${EMAIL_HOST:smtp.zoho.com}
+      port: ${EMAIL_PORT:587}
+      username: ${EMAIL_USERNAME:hello@whisprwords.com}
+      password: ${EMAIL_PASSWORD:uLypRRMDE7kt}
+      from: ${EMAIL_FROM:hello@whisprwords.com}
+      from-name: ${EMAIL_FROM_NAME:NEXUS CORE}
+      verification-enabled: ${EMAIL_VERIFICATION_ENABLED:true}
+      password-reset-enabled: ${EMAIL_PASSWORD_RESET_ENABLED:true}
+      token-expiration-minutes: ${EMAIL_TOKEN_EXPIRATION_MINUTES:30}
