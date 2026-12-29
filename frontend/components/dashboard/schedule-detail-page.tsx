@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarClock, Clock, Pause, Play, RefreshCw, ArrowLeft, Pencil } from "lucide-react"
+import { CalendarClock, Clock, Pause, Play, RefreshCw, ArrowLeft, Pencil, ExternalLink } from "lucide-react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import toast from "react-hot-toast"
@@ -29,7 +29,7 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
       const relatedJobs = jobsData
         .filter(job => job.jobType === scheduleData.jobType)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, 20)
+        .slice(0, 100) // Show more jobs for history
       setRecentJobs(relatedJobs)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load schedule")
@@ -142,23 +142,72 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Recent Jobs ({recentJobs.length})</p>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
+            <div className="border-b border-[var(--border)] px-6 py-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Execution History ({recentJobs.length})</p>
+            </div>
             {recentJobs.length === 0 ? (
-              <p className="text-sm text-[var(--muted-foreground)]">No jobs created by this schedule yet.</p>
+              <div className="p-6">
+                <p className="text-sm text-[var(--muted-foreground)]">No jobs created by this schedule yet.</p>
+              </div>
             ) : (
-              <ul className="space-y-2">
-                {recentJobs.map(job => (
-                  <li key={job.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={job.status === "SUCCEEDED" ? "success" : job.status === "FAILED" ? "danger" : "info"}>{job.status}</Badge>
-                      <span className="text-[var(--muted-foreground)]">{formatDate(job.createdAt)}</span>
-                      <span className="ml-auto font-mono text-[var(--muted-foreground)]">{shortId(job.id)}</span>
-                    </div>
-                    {job.lastErrorMessage && <p className="mt-1 text-[var(--danger)]">{job.lastErrorMessage}</p>}
-                  </li>
-                ))}
-              </ul>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wide text-[var(--muted-foreground)]">
+                      <th className="px-4 py-2.5 font-semibold">Status</th>
+                      <th className="px-4 py-2.5 font-semibold">Executed</th>
+                      <th className="px-4 py-2.5 font-semibold">Completed</th>
+                      <th className="px-4 py-2.5 font-semibold">Duration</th>
+                      <th className="px-4 py-2.5 font-semibold">Attempts</th>
+                      <th className="px-4 py-2.5 font-semibold">Job ID</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {recentJobs.map(job => {
+                      const completedAt = job.lastExecutionCompletedAt || job.completedAt
+                      const duration = completedAt && job.lastExecutionStartedAt
+                        ? Math.round((new Date(completedAt).getTime() - new Date(job.lastExecutionStartedAt).getTime()) / 1000)
+                        : null
+                      return (
+                        <tr key={job.id} className="hover:bg-[var(--muted)]/50">
+                          <td className="px-4 py-3">
+                            <Badge tone={job.status === "SUCCEEDED" ? "success" : job.status === "FAILED" ? "danger" : "info"}>
+                              {job.status === "SUCCEEDED" ? "Success" : job.status === "FAILED" ? "Failed" : job.status}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--muted-foreground)]">
+                            {formatDate(job.createdAt)}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--muted-foreground)]">
+                            {completedAt ? formatDate(completedAt) : "-"}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--muted-foreground)]">
+                            {duration != null ? `${duration}s` : "-"}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--muted-foreground)]">
+                            {job.attemptCount}/{job.maxAttempts}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[var(--muted-foreground)]">
+                            {shortId(job.id)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex justify-end gap-1.5">
+                              <Link href={`/dashboard/jobs/${job.id}`}>
+                                <Button variant="ghost" size="sm">Details</Button>
+                              </Link>
+                              <Link href={`/dashboard/jobs/${job.id}`}>
+                                <Button variant="ghost" size="icon"><ExternalLink className="size-3.5" /></Button>
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
