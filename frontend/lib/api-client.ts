@@ -78,6 +78,7 @@ export const testJobRequest = (data: TestJobRequest) => {
 }
 
 export const fetchSchedules = (tenantId: string) => request<Schedule[]>(`/api/dashboard/schedules?tenantId=${q(tenantId)}`)
+export const fetchSchedule = (id: string) => request<Schedule>(`/api/dashboard/schedules/${id}`)
 export const createSchedule = (data: CreateScheduleRequest) => request<Schedule>("/api/dashboard/schedules", { method: "POST", body: JSON.stringify(data) })
 export const updateSchedule = (id: string, data: CreateScheduleRequest) => request<Schedule>(`/api/dashboard/schedules/${id}`, { method: "PUT", body: JSON.stringify(data) })
 export const updateScheduleState = (id: string, enabled: boolean) => request<Schedule>(`/api/dashboard/schedules/${id}/${enabled ? "resume" : "pause"}`, { method: "POST" })
