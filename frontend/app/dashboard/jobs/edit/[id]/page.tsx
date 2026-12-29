@@ -8,7 +8,7 @@ import toast from "react-hot-toast"
 import { Button } from "@/components/ui/button"
 import { Field, Input, Select, Textarea } from "@/components/ui/field"
 import { JsonBlock } from "@/components/dashboard/shared"
-import { fetchJob, updateJob, type Job } from "@/lib/api-client"
+import { fetchJob, type Job } from "@/lib/api-client"
 import { useWorkspace } from "@/components/dashboard/workspace-context"
 
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]

@@ -223,7 +223,7 @@ function Topbar({ title, user, onMenu }: { title: string; user: { fullName: stri
               </div>
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="ghost" onClick={() => setShowLogoutModal(false)}>Cancel</Button>
-                <Button variant="destructive" onClick={() => { setShowLogoutModal(false); signOut() }} disabled={signingOut}>
+                <Button variant="danger" onClick={() => { setShowLogoutModal(false); signOut() }} disabled={signingOut}>
                   {signingOut ? "Signing out…" : "Sign out"}
                 </Button>
               </div>
@@ -295,7 +295,7 @@ function DashboardContent({ user, initialActive, children }: { user: { id?: stri
       case "Tenants": return <TenantsPage key={reloadKey} />
       case "API Keys": return <ApiKeysPage key={reloadKey} />
       case "Settings": return <SettingsPage user={user} key={reloadKey} />
-      default: return <OverviewPage onOpenJob={setDetailJobId} key={reloadKey} />
+      default: return <OverviewPage key={reloadKey} />
     }
   })()
 

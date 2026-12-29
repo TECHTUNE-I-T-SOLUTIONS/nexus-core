@@ -20,12 +20,12 @@ export interface Job {
   payload?: unknown; createdAt: string; updatedAt?: string; completedAt?: string;
   attemptCount: number; maxAttempts: number; scheduledAt?: string; workerId?: string;
   lastExecutionStartedAt?: string; lastExecutionCompletedAt?: string;
-  lastErrorMessage?: string; lastErrorDetails?: unknown
+  lastErrorMessage?: string; lastErrorDetails?: unknown; timeoutSeconds?: number
 }
 export interface Schedule {
   id: string; tenantId: string; jobType: string; title?: string; cronExpression: string; timezone: string;
   enabled: boolean; createdAt: string; updatedAt?: string; nextExecutionAt?: string;
-  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number
+  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number; payload?: unknown
 }
 export interface WebhookEndpoint {
   id: string; tenantId: string; url: string; eventTypes: string[]; enabled: boolean;
@@ -69,6 +69,7 @@ export const deleteTenant = (id: string) => request<void>(`/api/dashboard/tenant
 export const fetchJobs = (tenantId?: string) => request<Job[]>(tenantId ? `/api/dashboard/jobs?tenantId=${q(tenantId)}` : "/api/dashboard/jobs")
 export const fetchJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}`)
 export const createJob = (data: CreateJobRequest) => request<Job>("/api/dashboard/jobs", { method: "POST", body: JSON.stringify(data) })
+export const updateJob = (id: string, data: CreateJobRequest) => request<Job>(`/api/dashboard/jobs/${id}`, { method: "PUT", body: JSON.stringify(data) })
 export const cancelJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}/cancel`, { method: "POST" })
 export const retryJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}/retry`, { method: "POST" })
 export const fetchJobAttempts = (jobId: string) => request<ExecutionAttempt[]>(`/api/dashboard/jobs/${jobId}/attempts`)
