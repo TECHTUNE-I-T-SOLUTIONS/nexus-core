@@ -7,6 +7,9 @@ import com.techtune.nexus.schedule.domain.Schedule;
 import com.techtune.nexus.schedule.persistence.ScheduleRepository;
 import com.techtune.nexus.tenant.domain.Tenant;
 import com.techtune.nexus.tenant.persistence.TenantRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,7 @@ import java.util.UUID;
 @Service
 @Transactional
 public class ScheduleService {
+    private static final Logger logger = LoggerFactory.getLogger(ScheduleService.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final ScheduleRepository scheduleRepository;
@@ -87,14 +91,27 @@ public class ScheduleService {
     public Optional<Schedule> getSchedule(UUID id) {
         Schedule schedule = scheduleRepository.findById(id)
                 .orElse(null);
-        
+
         if (schedule != null) {
             UUID authenticatedTenantId = getAuthenticatedTenantId();
             if (authenticatedTenantId != null && !authenticatedTenantId.equals(schedule.getTenantId())) {
                 throw new IllegalArgumentException("Cannot access schedules from other tenants");
             }
+
+            // Auto-advance stale nextExecutionAt times for display purposes
+            Instant now = Instant.now();
+            if (schedule.getNextExecutionAt() != null && schedule.getNextExecutionAt().isBefore(now)) {
+                Instant nextExecution = CronEvaluator.calculateNextExecution(
+                        schedule.getCronExpression(),
+                        schedule.getTimezone(),
+                        now
+                ).orElse(null);
+                if (nextExecution != null) {
+                    schedule.setNextExecutionAt(nextExecution);
+                }
+            }
         }
-        
+
         return Optional.ofNullable(schedule);
     }
 
@@ -104,11 +121,30 @@ public class ScheduleService {
         if (authenticatedTenantId != null) {
             tenantId = authenticatedTenantId;
         }
-        
+
+        List<Schedule> schedules;
         if (tenantId != null) {
-            return scheduleRepository.findByTenantId(tenantId);
+            schedules = scheduleRepository.findByTenantId(tenantId);
+        } else {
+            schedules = scheduleRepository.findAll();
         }
-        return scheduleRepository.findAll();
+
+        // Auto-advance stale nextExecutionAt times for display only (not persisted)
+        Instant now = Instant.now();
+        for (Schedule schedule : schedules) {
+            if (schedule.getNextExecutionAt() != null && schedule.getNextExecutionAt().isBefore(now)) {
+                Instant nextExecution = CronEvaluator.calculateNextExecution(
+                        schedule.getCronExpression(),
+                        schedule.getTimezone(),
+                        now
+                ).orElse(null);
+                if (nextExecution != null) {
+                    schedule.setNextExecutionAt(nextExecution);
+                }
+            }
+        }
+
+        return schedules;
     }
 
     public Schedule updateSchedule(UUID id, CreateScheduleRequest request) {
@@ -205,5 +241,40 @@ public class ScheduleService {
     @Transactional(readOnly = true)
     public List<Schedule> findDueSchedules() {
         return scheduleRepository.findDueSchedules(Instant.now());
+    }
+
+    /**
+     * Periodically sync stale nextExecutionAt times to the database.
+     * This ensures that if the scheduler was down, schedules get their next execution times updated.
+     */
+    @Scheduled(fixedDelayString = "${nexus.schedule.sync.interval:5m}", initialDelayString = "30s")
+    @Transactional
+    public void syncStaleSchedules() {
+        try {
+            Instant now = Instant.now();
+            List<Schedule> allSchedules = scheduleRepository.findAll();
+            int updated = 0;
+
+            for (Schedule schedule : allSchedules) {
+                if (schedule.isEnabled() && schedule.getNextExecutionAt() != null && schedule.getNextExecutionAt().isBefore(now)) {
+                    Instant nextExecution = CronEvaluator.calculateNextExecution(
+                            schedule.getCronExpression(),
+                            schedule.getTimezone(),
+                            now
+                    ).orElse(null);
+                    if (nextExecution != null && !nextExecution.equals(schedule.getNextExecutionAt())) {
+                        schedule.setNextExecutionAt(nextExecution);
+                        scheduleRepository.save(schedule);
+                        updated++;
+                    }
+                }
+            }
+
+            if (updated > 0) {
+                logger.info("Synced {} stale schedules to next execution times", updated);
+            }
+        } catch (Exception e) {
+            logger.error("Error syncing stale schedules", e);
+        }
     }
 }
