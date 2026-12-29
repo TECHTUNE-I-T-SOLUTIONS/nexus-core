@@ -53,6 +53,7 @@ class ScheduleSecurityTest {
         var request = new com.techtune.nexus.schedule.api.CreateScheduleRequest(
                 tenant1.getId(),
                 "test.job",
+                null,
                 com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode(),
                 "0 * * * *",
                 "UTC",

@@ -35,12 +35,15 @@ public class JobService {
         this.attemptRepository = attemptRepository;
     }
 
-    public Job createJob(UUID tenantId, String jobType, JsonNode payload, Integer priority, Instant scheduledAt, Integer maxAttempts, Integer timeoutSeconds, String idempotencyKey, UUID scheduleId) {
+    public Job createJob(UUID tenantId, String jobType, String title, JsonNode payload, Integer priority, Instant scheduledAt, Integer maxAttempts, Integer timeoutSeconds, String idempotencyKey, UUID scheduleId) {
         jobMetrics.recordSubmitted();
         
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + tenantId));
         Job job = new Job(tenant, jobType, payload);
+        if (title != null) {
+            job.setTitle(title);
+        }
         if (priority != null) {
             job.setPriority(priority);
         }

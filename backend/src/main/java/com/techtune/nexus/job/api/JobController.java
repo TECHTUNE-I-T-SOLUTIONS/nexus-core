@@ -1,5 +1,6 @@
 package com.techtune.nexus.job.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtune.nexus.job.application.JobService;
 import com.techtune.nexus.job.domain.Job;
 import com.techtune.nexus.security.ApiKeyAuthentication;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/v1/jobs")
@@ -24,6 +24,7 @@ public class JobController {
 
     private final JobService jobService;
     private final AuthorizationService authorizationService;
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     public JobController(JobService jobService, AuthorizationService authorizationService) {
         this.jobService = jobService;
@@ -40,7 +41,8 @@ public class JobController {
         Job job = jobService.createJob(
                 request.getTenantId(),
                 request.getJobType(),
-                new ObjectMapper().valueToTree(request.getPayload()),
+                request.getTitle(),
+                OBJECT_MAPPER.valueToTree(request.getPayload()),
                 request.getPriority(),
                 request.getScheduledAt(),
                 request.getMaxAttempts(),

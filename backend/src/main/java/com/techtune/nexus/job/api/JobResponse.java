@@ -11,6 +11,7 @@ public class JobResponse {
     private UUID id;
     private UUID tenantId;
     private String jobType;
+    private String title;
     private JsonNode payload;
     private Integer priority;
     private String status;
@@ -33,6 +34,7 @@ public class JobResponse {
         response.id = job.getId();
         response.tenantId = job.getTenantId();
         response.jobType = job.getJobType();
+        response.title = job.getTitle();
         response.payload = job.getPayload();
         response.priority = job.getPriority();
         response.status = job.getStatus().name();
@@ -62,6 +64,10 @@ public class JobResponse {
 
     public String getJobType() {
         return jobType;
+    }
+
+    public String getTitle() {
+        return title;
     }
 
     public JsonNode getPayload() {

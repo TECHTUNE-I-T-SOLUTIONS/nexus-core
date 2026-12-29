@@ -1,6 +1,7 @@
 package com.techtune.nexus.job.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtune.nexus.worker.handlers.JobHandler;
 import com.techtune.nexus.worker.handlers.JobHandlerRegistry;
 import com.techtune.nexus.worker.handlers.HttpRequestJobHandler;
@@ -33,6 +34,7 @@ public class JobTestRequestController {
     private final JobHandlerRegistry handlerRegistry;
     private final AuthorizationService authorizationService;
     private final TenantRepository tenantRepository;
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     public JobTestRequestController(JobHandlerRegistry handlerRegistry, AuthorizationService authorizationService, TenantRepository tenantRepository) {
         this.handlerRegistry = handlerRegistry;
@@ -48,15 +50,23 @@ public class JobTestRequestController {
         if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(request.tenantId())) return ResponseEntity.status(403).build();
         if (!tenantRepository.existsById(request.tenantId())) return ResponseEntity.badRequest().body(new TestResult(false, 0, 0, "", "Workspace not found"));
 
+        // Convert payload Object to JsonNode
+        JsonNode payloadNode;
+        try {
+            payloadNode = OBJECT_MAPPER.valueToTree(request.payload());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new TestResult(false, 0, 0, "", "Invalid payload format"));
+        }
+
         if ("http-request".equals(request.jobType())) {
             long started = System.nanoTime();
             try {
-                var uri = HttpRequestJobHandler.validateTarget(request.payload().path("url").asText());
-                String method = request.payload().path("method").asText("POST").toUpperCase(Locale.ROOT);
+                var uri = HttpRequestJobHandler.validateTarget(payloadNode.path("url").asText());
+                String method = payloadNode.path("method").asText("POST").toUpperCase(Locale.ROOT);
                 if (!method.matches("GET|POST|PUT|PATCH|DELETE|HEAD")) throw new IllegalArgumentException("Unsupported HTTP method");
                 int timeout = Math.max(1, Math.min(request.timeoutSeconds() == null ? 30 : request.timeoutSeconds(), 120));
                 var builder = java.net.http.HttpRequest.newBuilder(uri).timeout(java.time.Duration.ofSeconds(timeout));
-                JsonNode headers = request.payload().path("headers");
+                JsonNode headers = payloadNode.path("headers");
                 if (headers.isObject()) {
                     var fields = headers.fields();
                     while (fields.hasNext()) {
@@ -65,7 +75,7 @@ public class JobTestRequestController {
                         builder.header(field.getKey(), field.getValue().asText());
                     }
                 }
-                String body = request.payload().path("body").asText("");
+                String body = payloadNode.path("body").asText("");
                 if (method.equals("GET") || method.equals("HEAD")) builder.method(method, java.net.http.HttpRequest.BodyPublishers.noBody());
                 else builder.method(method, java.net.http.HttpRequest.BodyPublishers.ofString(body));
                 var client = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(Math.min(timeout, 10)))
@@ -97,7 +107,7 @@ public class JobTestRequestController {
         long started = System.nanoTime();
         try {
             Tenant tenant = tenantRepository.findById(request.tenantId()).orElseThrow();
-            com.techtune.nexus.job.domain.Job job = new com.techtune.nexus.job.domain.Job(tenant, request.jobType(), request.payload());
+            com.techtune.nexus.job.domain.Job job = new com.techtune.nexus.job.domain.Job(tenant, request.jobType(), payloadNode);
             job.setPriority(request.priority() == null ? 5 : request.priority());
             if (request.timeoutSeconds() != null) job.setTimeoutSeconds(request.timeoutSeconds());
             handler.handle(job);
@@ -110,6 +120,6 @@ public class JobTestRequestController {
         }
     }
 
-    public record TestRequest(@NotNull UUID tenantId, @NotBlank String jobType, @NotNull JsonNode payload, @Min(0) @Max(10) Integer priority, @Min(1) Integer timeoutSeconds) {}
+    public record TestRequest(@NotNull UUID tenantId, @NotBlank String jobType, @NotNull Object payload, @Min(0) @Max(10) Integer priority, @Min(1) Integer timeoutSeconds) {}
     public record TestResult(boolean accepted, int status, long durationMs, String responseBody, String error) {}
 }

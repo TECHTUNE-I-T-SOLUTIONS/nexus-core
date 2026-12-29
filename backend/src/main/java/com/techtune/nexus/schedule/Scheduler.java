@@ -5,7 +5,6 @@ import com.techtune.nexus.job.domain.Job;
 import com.techtune.nexus.schedule.api.CreateScheduleRequest;
 import com.techtune.nexus.schedule.application.ScheduleService;
 import com.techtune.nexus.schedule.domain.Schedule;
-import com.techtune.nexus.tenant.domain.Tenant;
 import com.techtune.nexus.tenant.persistence.TenantRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
@@ -62,13 +61,14 @@ public class Scheduler {
         try {
             // Create a job instance from the schedule
             UUID tenantId = schedule.getTenantId();
-            Tenant tenant = tenantRepository.findById(tenantId)
+            tenantRepository.findById(tenantId)
                     .orElseThrow(() -> new IllegalStateException("Tenant not found: " + tenantId));
 
             JsonNode payload = schedule.getPayload();
             Job job = jobService.createJob(
                     tenantId,
                     schedule.getJobType(),
+                    schedule.getTitle(),
                     payload,
                     schedule.getJobPriority(),
                     schedule.getNextExecutionAt(),
@@ -107,6 +107,7 @@ public class Scheduler {
         return new CreateScheduleRequest(
                 schedule.getTenantId(),
                 schedule.getJobType(),
+                schedule.getTitle(),
                 schedule.getPayload(),
                 schedule.getCronExpression(),
                 schedule.getTimezone(),

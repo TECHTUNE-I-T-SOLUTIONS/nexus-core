@@ -1,6 +1,6 @@
 package com.techtune.nexus.schedule.application;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtune.nexus.schedule.CronEvaluator;
 import com.techtune.nexus.schedule.api.CreateScheduleRequest;
 import com.techtune.nexus.schedule.domain.Schedule;
@@ -20,6 +20,7 @@ import java.util.UUID;
 @Service
 @Transactional
 public class ScheduleService {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final ScheduleRepository scheduleRepository;
     private final TenantRepository tenantRepository;
@@ -59,8 +60,11 @@ public class ScheduleService {
         Tenant tenant = tenantRepository.findById(request.tenantId())
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + request.tenantId()));
 
-        Schedule schedule = new Schedule(tenant, request.jobType(), new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(request.payload()), request.cronExpression(), request.timezone());
+        Schedule schedule = new Schedule(tenant, request.jobType(), OBJECT_MAPPER.valueToTree(request.payload()), request.cronExpression(), request.timezone());
         
+        if (request.title() != null) {
+            schedule.setTitle(request.title());
+        }
         if (request.jobPriority() != null) {
             schedule.setJobPriority(request.jobPriority());
         }
@@ -134,6 +138,7 @@ public class ScheduleService {
 
         schedule.setJobType(request.jobType());
         schedule.setPayload(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(request.payload()));
+        schedule.setTitle(request.title());
 
         if (request.jobPriority() != null) {
             schedule.setJobPriority(request.jobPriority());

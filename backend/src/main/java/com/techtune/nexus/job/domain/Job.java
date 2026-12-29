@@ -24,6 +24,9 @@ public class Job extends UuidIdentity {
     @Column(name = "job_type", nullable = false, length = 255)
     private String jobType;
 
+    @Column(name = "title", length = 255)
+    private String title;
+
     @Column(name = "payload", nullable = false, columnDefinition = "TEXT")
     private String payload;
 
@@ -104,6 +107,14 @@ public class Job extends UuidIdentity {
 
     public String getJobType() {
         return jobType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public JsonNode getPayload() {

@@ -77,6 +77,7 @@ class SchedulerConcurrencyTest {
         var request = new com.techtune.nexus.schedule.api.CreateScheduleRequest(
                 tenant.getId(),
                 "test.job",
+                null,
                 com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode(),
                 "0 * * * *",
                 "UTC",
@@ -92,6 +93,7 @@ class SchedulerConcurrencyTest {
         Job job1 = jobService.createJob(
                 tenant.getId(),
                 schedule.getJobType(),
+                schedule.getTitle(),
                 schedule.getPayload(),
                 schedule.getJobPriority(),
                 scheduledTime,
@@ -108,6 +110,7 @@ class SchedulerConcurrencyTest {
             jobService.createJob(
                     tenant.getId(),
                     schedule.getJobType(),
+                    schedule.getTitle(),
                     schedule.getPayload(),
                     schedule.getJobPriority(),
                     scheduledTime,

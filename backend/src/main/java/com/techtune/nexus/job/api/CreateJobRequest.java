@@ -17,6 +17,8 @@ public class CreateJobRequest {
     @NotBlank(message = "Job type is required")
     private String jobType;
 
+    private String title;
+
     @NotNull(message = "Payload is required")
     private Object payload;
 
@@ -46,6 +48,14 @@ public class CreateJobRequest {
 
     public void setJobType(String jobType) {
         this.jobType = jobType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public Object getPayload() {

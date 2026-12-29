@@ -10,6 +10,7 @@ import java.util.UUID;
 public record CreateScheduleRequest(
         @NotNull UUID tenantId,
         @NotBlank String jobType,
+        String title,
         @NotNull Object payload,
         @NotBlank @Pattern(regexp = "^[0-9,*/\\- ]+$", message = "Invalid cron expression") String cronExpression,
         @NotBlank String timezone,
