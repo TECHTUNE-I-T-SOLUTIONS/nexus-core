@@ -66,7 +66,13 @@ export const suspendTenant = (id: string) => request<Tenant>(`/api/dashboard/ten
 export const activateTenant = (id: string) => request<Tenant>(`/api/dashboard/tenants/${id}/activate`, { method: "POST" })
 export const deleteTenant = (id: string) => request<void>(`/api/dashboard/tenants/${id}`, { method: "DELETE" })
 
-export const fetchJobs = (tenantId?: string) => request<Job[]>(tenantId ? `/api/dashboard/jobs?tenantId=${q(tenantId)}` : "/api/dashboard/jobs")
+export const fetchJobs = (tenantId?: string, scheduleId?: string) => {
+  const params = new URLSearchParams()
+  if (tenantId) params.set("tenantId", tenantId)
+  if (scheduleId) params.set("scheduleId", scheduleId)
+  const query = params.toString()
+  return request<Job[]>(`/api/dashboard/jobs${query ? `?${query}` : ""}`)
+}
 export const fetchJob = (id: string) => request<Job>(`/api/dashboard/jobs/${id}`)
 export const createJob = (data: CreateJobRequest) => request<Job>("/api/dashboard/jobs", { method: "POST", body: JSON.stringify(data) })
 export const updateJob = (id: string, data: CreateJobRequest) => request<Job>(`/api/dashboard/jobs/${id}`, { method: "PUT", body: JSON.stringify(data) })

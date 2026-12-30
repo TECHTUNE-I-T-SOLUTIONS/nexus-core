@@ -102,6 +102,11 @@ public class JobService {
         return jobRepository.findByTenantIdAndStatus(tenantId, status);
     }
 
+    @Transactional(readOnly = true)
+    public List<Job> listJobsBySchedule(UUID scheduleId) {
+        return jobRepository.findByScheduleId(scheduleId);
+    }
+
     public Job scheduleJob(UUID jobId) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new IllegalArgumentException("Job not found: " + jobId));

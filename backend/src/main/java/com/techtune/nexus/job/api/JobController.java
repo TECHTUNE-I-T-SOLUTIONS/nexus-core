@@ -75,6 +75,7 @@ public class JobController {
     public ResponseEntity<List<JobResponse>> listJobs(
             @RequestParam(required = false) UUID tenantId,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) UUID scheduleId,
             Authentication authentication
     ) {
         // Check tenant membership for human users
@@ -86,9 +87,18 @@ public class JobController {
         if (userId != null && tenantId != null && !authorizationService.hasAccessToTenant(userId, tenantId)) {
             return ResponseEntity.status(403).build();
         }
-        
+
         List<Job> jobs;
-        if (userId != null && tenantId == null) {
+        if (scheduleId != null) {
+            // Fetch jobs by schedule ID
+            jobs = jobService.listJobsBySchedule(scheduleId);
+            // Filter by tenant for security
+            if (userId != null) {
+                jobs = jobs.stream().filter(job -> authorizationService.hasAccessToTenant(userId, job.getTenantId())).toList();
+            } else if (authentication instanceof ApiKeyAuthentication apiKey) {
+                jobs = jobs.stream().filter(job -> job.getTenantId().equals(apiKey.getTenantId())).toList();
+            }
+        } else if (userId != null && tenantId == null) {
             var tenantIds = authorizationService.getUserTenantIds(userId);
             jobs = tenantIds.isEmpty() ? List.of() : tenantIds.stream()
                     .flatMap(id -> jobService.listJobs(id, status).stream()).toList();

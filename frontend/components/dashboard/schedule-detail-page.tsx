@@ -23,11 +23,9 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
     try {
       const scheduleData = await fetchSchedule(scheduleId)
       setSchedule(scheduleData)
-      // Fetch recent jobs for this workspace
-      const jobsData = await fetchJobs(scheduleData.tenantId || "").catch(() => [])
-      // Filter jobs that might be related to this schedule (by matching job type and recent creation)
+      // Fetch jobs specifically created by this schedule
+      const jobsData = await fetchJobs(undefined, scheduleId).catch(() => [])
       const relatedJobs = jobsData
-        .filter(job => job.jobType === scheduleData.jobType)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, 100) // Show more jobs for history
       setRecentJobs(relatedJobs)
