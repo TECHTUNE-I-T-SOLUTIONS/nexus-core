@@ -91,13 +91,13 @@ nexus:
       window-seconds: 60
   auth:
     email:
-      enabled: ${EMAIL_ENABLED:true}
-      provider: ${EMAIL_PROVIDER:zoho} # zoho, gmail, smtp
-      host: ${EMAIL_HOST:smtp.zoho.com}
+      enabled: ${EMAIL_ENABLED:false}
+      provider: ${EMAIL_PROVIDER:smtp} # zoho, gmail, smtp
+      host: ${EMAIL_HOST:}
       port: ${EMAIL_PORT:587}
-      username: ${EMAIL_USERNAME:hello@whisprwords.com}
-      password: ${EMAIL_PASSWORD:uLypRRMDE7kt}
-      from: ${EMAIL_FROM:hello@whisprwords.com}
+      username: ${EMAIL_USERNAME:}
+      password: ${EMAIL_PASSWORD:}
+      from: ${EMAIL_FROM:}
       from-name: ${EMAIL_FROM_NAME:NEXUS CORE}
       verification-enabled: ${EMAIL_VERIFICATION_ENABLED:true}
       password-reset-enabled: ${EMAIL_PASSWORD_RESET_ENABLED:true}
