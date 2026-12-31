@@ -168,6 +168,6 @@ function generateEmailTemplate(type: string, email: string, token?: string): str
     `
   }
 
-  return html || ''
+  return ''
 }
 
