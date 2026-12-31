@@ -48,10 +48,13 @@ public class HttpEmailService {
         }
 
         try {
-            String verificationUrl = String.format("%s/verify?token=%s", frontendUrl, verificationToken);
-            String html = buildVerificationEmailHtml(verificationUrl, emailProperties.getTokenExpirationMinutes());
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("to", to);
+            payload.put("subject", "Verify Your NEXUS CORE Account");
+            payload.put("type", "verification");
+            payload.put("token", verificationToken);
 
-            sendEmail(to, "Verify your NEXUS CORE account", html);
+            sendEmail(payload);
             logger.info("Verification email sent to: {}", to);
         } catch (Exception e) {
             logger.error("Failed to send verification email to: {}", to, e);
@@ -71,10 +74,13 @@ public class HttpEmailService {
         }
 
         try {
-            String resetUrl = String.format("%s/reset-password?token=%s", frontendUrl, resetToken);
-            String html = buildPasswordResetEmailHtml(resetUrl, emailProperties.getTokenExpirationMinutes());
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("to", to);
+            payload.put("subject", "Reset Your NEXUS CORE Password");
+            payload.put("type", "password-reset");
+            payload.put("token", resetToken);
 
-            sendEmail(to, "Reset your NEXUS CORE password", html);
+            sendEmail(payload);
             logger.info("Password reset email sent to: {}", to);
         } catch (Exception e) {
             logger.error("Failed to send password reset email to: {}", to, e);
@@ -82,13 +88,8 @@ public class HttpEmailService {
         }
     }
 
-    private void sendEmail(String to, String subject, String html) {
+    private void sendEmail(Map<String, Object> payload) {
         String emailApiUrl = String.format("%s/api/send-email", frontendUrl);
-
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("to", to);
-        payload.put("subject", subject);
-        payload.put("html", html);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
