@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.Properties;
 
@@ -14,7 +15,13 @@ import java.util.Properties;
 public class MailConfiguration {
 
     @Bean
-    @ConditionalOnProperty(prefix = "nexus.auth.email", name = "enabled", havingValue = "true")
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "nexus.auth.email", name = "enabled", havingValue = "true", matchIfMissing = false)
+    @ConditionalOnProperty(prefix = "nexus.auth.email", name = "use-smtp", havingValue = "true", matchIfMissing = false)
     public JavaMailSender javaMailSender(EmailProperties emailProperties) {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost(emailProperties.getHost());

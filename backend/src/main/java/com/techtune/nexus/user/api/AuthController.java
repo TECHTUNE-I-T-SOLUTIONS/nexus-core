@@ -1,7 +1,7 @@
 package com.techtune.nexus.user.api;
 
 import com.techtune.nexus.user.application.UserService;
-import com.techtune.nexus.user.application.EmailService;
+import com.techtune.nexus.user.application.HttpEmailService;
 import com.techtune.nexus.user.domain.User;
 import com.techtune.nexus.user.domain.UserTenantMembership;
 import com.techtune.nexus.user.domain.MembershipRole;
@@ -30,12 +30,12 @@ public class AuthController {
     private final UserService userService;
     private final TenantRepository tenantRepository;
     private final UserTenantMembershipRepository membershipRepository;
-    private final EmailService emailService;
+    private final HttpEmailService emailService;
 
     public AuthController(UserService userService,
                            TenantRepository tenantRepository,
                            UserTenantMembershipRepository membershipRepository,
-                           org.springframework.beans.factory.ObjectProvider<EmailService> emailServiceProvider) {
+                           org.springframework.beans.factory.ObjectProvider<HttpEmailService> emailServiceProvider) {
         this.userService = userService;
         this.tenantRepository = tenantRepository;
         this.membershipRepository = membershipRepository;
