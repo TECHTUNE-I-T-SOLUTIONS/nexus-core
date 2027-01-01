@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarClock, Clock, Pause, Play, RefreshCw, ArrowLeft, Pencil, ExternalLink } from "lucide-react"
+import { CalendarClock, Clock, Pause, Play, RefreshCw, ArrowLeft, Pencil, ExternalLink, PlayCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import toast from "react-hot-toast"
@@ -49,6 +49,18 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
     } finally { setActing(false) }
   }
 
+  const trigger = async () => {
+    if (!schedule) return
+    setActing(true)
+    try {
+      await triggerSchedule(schedule.id)
+      toast.success("Schedule triggered successfully")
+      void load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to trigger schedule")
+    } finally { setActing(false) }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
@@ -63,6 +75,9 @@ export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
               <Link href={`/dashboard/schedules/edit/${schedule.id}`}>
                 <Button variant="outline"><Pencil className="size-4" /> Edit</Button>
               </Link>
+              <Button variant="outline" onClick={trigger} disabled={acting}>
+                <PlayCircle className="size-4" /> Trigger Now
+              </Button>
               <Button variant="outline" onClick={toggle} disabled={acting}>
                 {schedule.enabled ? <Pause className="size-4" /> : <Play className="size-4" />} {schedule.enabled ? "Pause" : "Resume"}
               </Button>

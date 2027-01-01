@@ -66,7 +66,7 @@ public class Scheduler {
         }
     }
 
-    private void processSchedule(Schedule schedule) {
+    public void processSchedule(Schedule schedule) {
         try {
             // Create a job instance from the schedule
             UUID tenantId = schedule.getTenantId();

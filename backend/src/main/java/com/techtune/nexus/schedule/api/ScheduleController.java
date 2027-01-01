@@ -1,5 +1,6 @@
 package com.techtune.nexus.schedule.api;
 
+import com.techtune.nexus.schedule.Scheduler;
 import com.techtune.nexus.schedule.application.ScheduleService;
 import com.techtune.nexus.schedule.domain.Schedule;
 import com.techtune.nexus.user.application.AuthorizationService;
@@ -7,6 +8,7 @@ import com.techtune.nexus.security.ApiKeyAuthentication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +25,9 @@ public class ScheduleController {
 
     private final ScheduleService scheduleService;
     private final AuthorizationService authorizationService;
+
+    @Autowired(required = false)
+    private Scheduler scheduler;
 
     public ScheduleController(ScheduleService scheduleService, AuthorizationService authorizationService) {
         this.scheduleService = scheduleService;
@@ -121,6 +126,31 @@ public class ScheduleController {
         
         Schedule resumedSchedule = scheduleService.resumeSchedule(id);
         return ResponseEntity.ok(ScheduleResponse.from(resumedSchedule));
+    }
+
+    @PostMapping("/{id}/trigger")
+    @PreAuthorize("hasAuthority('SCOPE_schedules:write')")
+    @Operation(summary = "Manually trigger a schedule execution (for testing)")
+    public ResponseEntity<String> triggerSchedule(@PathVariable UUID id, Authentication authentication) {
+        Schedule schedule = scheduleService.getSchedule(id).orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + id));
+
+        UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
+        if (userId != null && !authorizationService.hasAccessToTenant(userId, schedule.getTenantId())) {
+            return ResponseEntity.status(403).build();
+        }
+        if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
+
+        if (scheduler == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Scheduler is not available");
+        }
+
+        // Trigger the schedule manually
+        try {
+            scheduleService.getSchedule(id).ifPresent(scheduler::processSchedule);
+            return ResponseEntity.ok("Schedule triggered successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to trigger schedule: " + e.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")

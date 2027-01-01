@@ -90,6 +90,7 @@ export const fetchSchedule = (id: string) => request<Schedule>(`/api/dashboard/s
 export const createSchedule = (data: CreateScheduleRequest) => request<Schedule>("/api/dashboard/schedules", { method: "POST", body: JSON.stringify(data) })
 export const updateSchedule = (id: string, data: CreateScheduleRequest) => request<Schedule>(`/api/dashboard/schedules/${id}`, { method: "PUT", body: JSON.stringify(data) })
 export const updateScheduleState = (id: string, enabled: boolean) => request<Schedule>(`/api/dashboard/schedules/${id}/${enabled ? "resume" : "pause"}`, { method: "POST" })
+export const triggerSchedule = (id: string) => request<string>(`/api/dashboard/schedules/${id}/trigger`, { method: "POST" })
 export const deleteSchedule = (id: string) => request<void>(`/api/dashboard/schedules/${id}`, { method: "DELETE" })
 
 export const fetchWebhooks = (tenantId: string) => request<WebhookEndpoint[]>(`/api/dashboard/webhooks?tenantId=${q(tenantId)}`)
