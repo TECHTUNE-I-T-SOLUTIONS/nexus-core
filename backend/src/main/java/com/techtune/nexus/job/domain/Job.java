@@ -47,7 +47,7 @@ public class Job extends UuidIdentity {
     private Integer maxAttempts = 3;
 
     @Column(name = "retry_policy", columnDefinition = "JSONB")
-    private String retryPolicy;
+    private String retryPolicy = null;
 
     @Column(name = "timeout_seconds")
     private Integer timeoutSeconds;
@@ -77,7 +77,7 @@ public class Job extends UuidIdentity {
     private String lastErrorMessage;
 
     @Column(name = "last_error_details", columnDefinition = "JSONB")
-    private String lastErrorDetails;
+    private String lastErrorDetails = null;
 
     @Column(name = "completed_at")
     private Instant completedAt;
