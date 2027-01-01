@@ -78,6 +78,9 @@ public class ScheduleService {
         if (request.jobTimeoutSeconds() != null) {
             schedule.setJobTimeoutSeconds(request.jobTimeoutSeconds());
         }
+        if (request.emailNotificationsEnabled() != null) {
+            schedule.setEmailNotificationsEnabled(request.emailNotificationsEnabled());
+        }
 
         // Calculate initial next execution time
         Instant nextExecution = CronEvaluator.calculateNextExecution(request.cronExpression(), request.timezone(), Instant.now())
@@ -184,6 +187,9 @@ public class ScheduleService {
         }
         if (request.jobTimeoutSeconds() != null) {
             schedule.setJobTimeoutSeconds(request.jobTimeoutSeconds());
+        }
+        if (request.emailNotificationsEnabled() != null) {
+            schedule.setEmailNotificationsEnabled(request.emailNotificationsEnabled());
         }
 
         // Recalculate next execution time

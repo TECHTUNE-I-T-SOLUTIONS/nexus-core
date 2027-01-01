@@ -6,8 +6,11 @@ import com.techtune.nexus.job.domain.JobStatus;
 import com.techtune.nexus.job.persistence.JobExecutionAttemptRepository;
 import com.techtune.nexus.job.persistence.JobRepository;
 import com.techtune.nexus.metrics.JobMetrics;
+import com.techtune.nexus.user.application.HttpEmailService;
+import com.techtune.nexus.user.persistence.UserRepository;
 import com.techtune.nexus.worker.handlers.JobHandler;
 import com.techtune.nexus.worker.handlers.JobHandlerRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,9 +25,15 @@ public class JobExecutor {
     private final JobHandlerRegistry handlerRegistry;
     private final JobMetrics jobMetrics;
 
-    public JobExecutor(JobRepository jobRepository, 
+    @Autowired(required = false)
+    private HttpEmailService emailService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
+
+    public JobExecutor(JobRepository jobRepository,
                       JobExecutionAttemptRepository attemptRepository,
-                      JobHandlerRegistry handlerRegistry, 
+                      JobHandlerRegistry handlerRegistry,
                       JobMetrics jobMetrics) {
         this.jobRepository = jobRepository;
         this.attemptRepository = attemptRepository;
@@ -78,7 +87,7 @@ public class JobExecutor {
         // Execute handler with metrics
         try {
             handler.handle(job);
-            
+
             // Success transition
             job.succeed();
             attempt.completeSuccess();
@@ -86,7 +95,10 @@ public class JobExecutor {
             jobRepository.save(job);
             jobMetrics.recordCompleted();
             jobMetrics.recordExecutionDuration(java.time.Duration.between(startTime, Instant.now()).toMillis());
-            
+
+            // Send success email notification
+            sendJobCompletionNotification(job, "success");
+
         } catch (Exception e) {
             // Failure transition
             job.fail(e.getMessage(), null);
@@ -95,7 +107,10 @@ public class JobExecutor {
             jobRepository.save(job);
             jobMetrics.recordFailed();
             jobMetrics.recordExecutionDuration(java.time.Duration.between(startTime, Instant.now()).toMillis());
-            
+
+            // Send failure email notification
+            sendJobCompletionNotification(job, "failed");
+
             // Schedule retry if attempts remain
             if (job.getAttemptCount() < job.getMaxAttempts()) {
                 Instant retryAt = calculateRetryDelay(job.getAttemptCount());
@@ -104,6 +119,38 @@ public class JobExecutor {
                 jobRepository.save(job);
                 jobMetrics.recordRetried();
             }
+        }
+    }
+
+    private void sendJobCompletionNotification(Job job, String status) {
+        if (emailService == null || userRepository == null) {
+            return;
+        }
+
+        try {
+            // Get tenant users (for now, just the first user - in production, you'd have proper notification preferences)
+            userRepository.findByTenantId(job.getTenantId()).stream()
+                .findFirst()
+                .ifPresent(user -> {
+                    if (status.equals("failed")) {
+                        emailService.sendJobFailureEmail(
+                            user.getEmail(),
+                            job.getTitle() != null ? job.getTitle() : job.getJobType(),
+                            job.getLastErrorMessage() != null ? job.getLastErrorMessage() : "Unknown error",
+                            job.getId().toString()
+                        );
+                    } else {
+                        emailService.sendJobCompletionEmail(
+                            user.getEmail(),
+                            job.getTitle() != null ? job.getTitle() : job.getJobType(),
+                            status,
+                            job.getId().toString()
+                        );
+                    }
+                });
+        } catch (Exception e) {
+            // Don't fail the job if email fails
+            logger.error("Failed to send job completion email", e);
         }
     }
 

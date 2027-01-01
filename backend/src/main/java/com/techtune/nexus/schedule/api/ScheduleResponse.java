@@ -17,6 +17,7 @@ public record ScheduleResponse(
         Integer jobPriority,
         Integer jobMaxAttempts,
         Integer jobTimeoutSeconds,
+        Boolean emailNotificationsEnabled,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -33,6 +34,7 @@ public record ScheduleResponse(
                 schedule.getJobPriority(),
                 schedule.getJobMaxAttempts(),
                 schedule.getJobTimeoutSeconds(),
+                schedule.getEmailNotificationsEnabled(),
                 schedule.getCreatedAt(),
                 schedule.getUpdatedAt()
         );

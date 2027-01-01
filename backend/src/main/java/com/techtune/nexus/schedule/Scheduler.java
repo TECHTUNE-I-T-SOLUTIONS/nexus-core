@@ -89,6 +89,20 @@ public class Scheduler {
 
             logger.info("Created job {} for schedule {}", job.getId(), schedule.getId());
 
+            // Send schedule execution email if enabled
+            if (emailService != null && schedule.getEmailNotificationsEnabled() && userRepository != null) {
+                userRepository.findByTenantId(tenantId).stream()
+                    .findFirst()
+                    .ifPresent(user -> {
+                        emailService.sendScheduleExecutionEmail(
+                            user.getEmail(),
+                            schedule.getTitle() != null ? schedule.getTitle() : schedule.getJobType(),
+                            "started",
+                            schedule.getId().toString()
+                        );
+                    });
+            }
+
             // Advance the schedule to the next execution time
             Instant nextExecution = CronEvaluator.calculateNextExecution(
                     schedule.getCronExpression(),

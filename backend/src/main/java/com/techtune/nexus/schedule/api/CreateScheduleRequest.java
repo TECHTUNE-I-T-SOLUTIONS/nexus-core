@@ -16,7 +16,8 @@ public record CreateScheduleRequest(
         @NotBlank String timezone,
         Integer jobPriority,
         Integer jobMaxAttempts,
-        Integer jobTimeoutSeconds
+        Integer jobTimeoutSeconds,
+        Boolean emailNotificationsEnabled
 ) {
     public CreateScheduleRequest {
         if (jobPriority != null && (jobPriority < 0 || jobPriority > 10)) {
