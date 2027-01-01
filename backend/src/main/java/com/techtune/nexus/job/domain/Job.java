@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtune.nexus.common.domain.UuidIdentity;
 import com.techtune.nexus.tenant.domain.Tenant;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -81,7 +83,7 @@ public class Job extends UuidIdentity {
     @Column(name = "last_error_message", columnDefinition = "TEXT")
     private String lastErrorMessage;
 
-    @Column(name = "last_error_details", columnDefinition = "JSONB")
+    @Column(name = "last_error_details", columnDefinition = "TEXT")
     private String lastErrorDetails = null;
 
     @Column(name = "completed_at")
