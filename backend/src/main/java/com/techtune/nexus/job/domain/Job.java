@@ -89,7 +89,11 @@ public class Job extends UuidIdentity {
     public Job(Tenant tenant, String jobType, JsonNode payload) {
         this.tenant = tenant;
         this.jobType = jobType;
-        this.payload = payload != null ? payload.toString() : "{}";
+        try {
+            this.payload = payload != null ? OBJECT_MAPPER.writeValueAsString(payload) : "{}";
+        } catch (JsonProcessingException e) {
+            this.payload = "{}";
+        }
         this.status = JobStatus.PENDING;
         this.scheduledAt = Instant.now();
         this.priority = 5;
@@ -272,7 +276,11 @@ public class Job extends UuidIdentity {
             throw new IllegalStateException("Can only fail running jobs");
         }
         this.lastErrorMessage = errorMessage;
-        this.lastErrorDetails = errorDetails != null ? errorDetails.toString() : null;
+        try {
+            this.lastErrorDetails = errorDetails != null ? OBJECT_MAPPER.writeValueAsString(errorDetails) : null;
+        } catch (JsonProcessingException e) {
+            this.lastErrorDetails = null;
+        }
         this.lastExecutionCompletedAt = Instant.now();
         this.attemptCount++;
         this.leaseExpiresAt = null;
