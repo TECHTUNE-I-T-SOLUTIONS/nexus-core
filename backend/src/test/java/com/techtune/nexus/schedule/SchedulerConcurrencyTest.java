@@ -83,7 +83,8 @@ class SchedulerConcurrencyTest {
                 "UTC",
                 5,
                 3,
-                null
+                null,
+                false
         );
         
         Schedule schedule = scheduleService.createSchedule(request);

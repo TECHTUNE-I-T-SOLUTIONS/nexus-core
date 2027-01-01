@@ -59,7 +59,8 @@ class ScheduleSecurityTest {
                 "UTC",
                 5,
                 3,
-                null
+                null,
+                false
         );
         
         // When
