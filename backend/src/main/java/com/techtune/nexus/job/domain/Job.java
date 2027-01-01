@@ -173,7 +173,11 @@ public class Job extends UuidIdentity {
     }
 
     public void setRetryPolicy(JsonNode retryPolicy) {
-        this.retryPolicy = retryPolicy != null ? retryPolicy.toString() : null;
+        try {
+            this.retryPolicy = retryPolicy != null ? OBJECT_MAPPER.writeValueAsString(retryPolicy) : null;
+        } catch (JsonProcessingException e) {
+            this.retryPolicy = null;
+        }
     }
 
     public Integer getTimeoutSeconds() {
