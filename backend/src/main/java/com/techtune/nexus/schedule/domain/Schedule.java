@@ -61,7 +61,11 @@ public class Schedule extends UuidIdentity {
     public Schedule(Tenant tenant, String jobType, JsonNode payload, String cronExpression, String timezone) {
         this.tenant = tenant;
         this.jobType = jobType;
-        this.payload = payload != null ? payload.toString() : "{}";
+        try {
+            this.payload = payload != null ? OBJECT_MAPPER.writeValueAsString(payload) : "{}";
+        } catch (JsonProcessingException e) {
+            this.payload = "{}";
+        }
         this.cronExpression = cronExpression;
         this.timezone = timezone != null ? timezone : "UTC";
         this.enabled = true;
@@ -102,7 +106,11 @@ public class Schedule extends UuidIdentity {
     }
 
     public void setPayload(JsonNode payload) {
-        this.payload = payload != null ? payload.toString() : "{}";
+        try {
+            this.payload = payload != null ? OBJECT_MAPPER.writeValueAsString(payload) : "{}";
+        } catch (JsonProcessingException e) {
+            this.payload = "{}";
+        }
     }
 
     public String getCronExpression() {
