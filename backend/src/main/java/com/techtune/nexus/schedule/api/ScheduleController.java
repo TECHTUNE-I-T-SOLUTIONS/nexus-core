@@ -131,7 +131,7 @@ public class ScheduleController {
     @PostMapping("/{id}/trigger")
     @PreAuthorize("hasAuthority('SCOPE_schedules:write')")
     @Operation(summary = "Manually trigger a schedule execution (for testing)")
-    public ResponseEntity<String> triggerSchedule(@PathVariable UUID id, Authentication authentication) {
+    public ResponseEntity<?> triggerSchedule(@PathVariable UUID id, Authentication authentication) {
         Schedule schedule = scheduleService.getSchedule(id).orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + id));
 
         UUID userId = authorizationService.getUserIdFromAuthentication(authentication);
@@ -141,15 +141,15 @@ public class ScheduleController {
         if (authentication instanceof ApiKeyAuthentication apiKey && !apiKey.getTenantId().equals(schedule.getTenantId())) return ResponseEntity.status(403).build();
 
         if (scheduler == null) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Scheduler is not available");
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(java.util.Map.of("error", "Scheduler is not available"));
         }
 
         // Trigger the schedule manually
         try {
             scheduler.processSchedule(schedule);
-            return ResponseEntity.ok("Schedule triggered successfully");
+            return ResponseEntity.ok(java.util.Map.of("message", "Schedule triggered successfully"));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to trigger schedule: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of("error", "Failed to trigger schedule: " + e.getMessage()));
         }
     }
 
