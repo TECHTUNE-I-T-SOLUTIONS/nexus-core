@@ -111,7 +111,7 @@ public class Scheduler {
             ).orElseThrow(() -> new IllegalStateException("Cron expression never matches"));
 
             schedule.setNextExecutionAt(nextExecution);
-            scheduleService.updateSchedule(schedule.getId(), toCreateRequest(schedule));
+            scheduleService.updateSchedule(schedule.getId(), schedule);
 
             logger.info("Advanced schedule {} to next execution at {}", schedule.getId(), nextExecution);
 

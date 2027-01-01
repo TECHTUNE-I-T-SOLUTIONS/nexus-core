@@ -10,6 +10,8 @@ import com.techtune.nexus.user.application.HttpEmailService;
 import com.techtune.nexus.user.persistence.UserRepository;
 import com.techtune.nexus.worker.handlers.JobHandler;
 import com.techtune.nexus.worker.handlers.JobHandlerRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,8 @@ import java.util.UUID;
 
 @Service
 public class JobExecutor {
+
+    private static final Logger logger = LoggerFactory.getLogger(JobExecutor.class);
 
     private final JobRepository jobRepository;
     private final JobExecutionAttemptRepository attemptRepository;
