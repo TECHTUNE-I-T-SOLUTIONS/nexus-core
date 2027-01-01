@@ -69,6 +69,7 @@ export default function CreateSchedulePage() {
   const [maxAttempts, setMaxAttempts] = useState(3)
   const [timeoutSeconds, setTimeoutSeconds] = useState(30)
   const [enabled, setEnabled] = useState(true)
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(false)
   const [expiresAt, setExpiresAt] = useState("")
   const [test, setTest] = useState<TestJobResult | null>(null)
   const [testing, setTesting] = useState(false)
@@ -182,6 +183,7 @@ export default function CreateSchedulePage() {
       await createSchedule({
         tenantId, jobType: "http-request", title: title || undefined, cronExpression: cron.trim(), timezone, payload: buildPayload(),
         jobPriority: priority, jobMaxAttempts: maxAttempts, jobTimeoutSeconds: timeoutSeconds,
+        emailNotificationsEnabled,
       })
       toast.success("Schedule created successfully")
       window.location.href = "/dashboard/schedules"
