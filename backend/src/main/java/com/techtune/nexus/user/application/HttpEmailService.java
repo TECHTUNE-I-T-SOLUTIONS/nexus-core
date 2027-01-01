@@ -33,7 +33,12 @@ public class HttpEmailService {
         this.emailProperties = emailProperties;
         this.restTemplate = restTemplate;
         // Read frontend URL from environment or default to localhost
-        this.frontendUrl = System.getenv("FRONTEND_URL");
+        String url = System.getenv("FRONTEND_URL");
+        // Remove trailing slash if present
+        if (url != null && url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        this.frontendUrl = url;
     }
 
     public void sendVerificationEmail(String to, String verificationToken) {
@@ -91,6 +96,8 @@ public class HttpEmailService {
     private void sendEmail(Map<String, Object> payload) {
         String emailApiUrl = String.format("%s/api/send-email", frontendUrl);
 
+        logger.info("Sending email to API: {}", emailApiUrl);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
@@ -99,13 +106,16 @@ public class HttpEmailService {
         try {
             ResponseEntity<String> response = restTemplate.postForEntity(emailApiUrl, request, String.class);
 
+            logger.info("Email API response status: {}", response.getStatusCode());
+
             if (response.getStatusCode().is2xxSuccessful()) {
                 logger.info("Email sent successfully");
             } else {
+                logger.error("Email API returned status: {}, body: {}", response.getStatusCode(), response.getBody());
                 throw new RuntimeException("Email API returned status: " + response.getStatusCode());
             }
         } catch (Exception e) {
-            logger.error("Failed to send email via API", e);
+            logger.error("Failed to send email via API to: {}", emailApiUrl, e);
             throw new RuntimeException("Failed to send email", e);
         }
     }
