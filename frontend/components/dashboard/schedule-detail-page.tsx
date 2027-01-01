@@ -8,7 +8,7 @@ import toast from "react-hot-toast"
 import { Button } from "@/components/ui/button"
 import { LoadingState, ErrorState, EmptyState, Badge } from "@/components/ui"
 import { JsonBlock, formatDate, relativeTime, shortId } from "@/components/dashboard/shared"
-import { fetchSchedule, fetchJobs, updateScheduleState, type Schedule, type Job } from "@/lib/api-client"
+import { fetchSchedule, fetchJobs, updateScheduleState, triggerSchedule, type Schedule, type Job } from "@/lib/api-client"
 
 export function ScheduleDetailPage({ scheduleId }: { scheduleId: string }) {
   const router = useRouter()
