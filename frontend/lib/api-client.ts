@@ -25,7 +25,8 @@ export interface Job {
 export interface Schedule {
   id: string; tenantId: string; jobType: string; title?: string; cronExpression: string; timezone: string;
   enabled: boolean; createdAt: string; updatedAt?: string; nextExecutionAt?: string;
-  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number; payload?: unknown
+  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number; payload?: unknown;
+  emailNotificationsEnabled?: boolean
 }
 export interface WebhookEndpoint {
   id: string; tenantId: string; url: string; eventTypes: string[]; enabled: boolean;
@@ -53,7 +54,7 @@ export interface CreateJobRequest {
 }
 export interface CreateScheduleRequest {
   tenantId: string; jobType: string; title?: string; payload: unknown; cronExpression: string; timezone: string;
-  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number
+  jobPriority?: number; jobMaxAttempts?: number; jobTimeoutSeconds?: number; emailNotificationsEnabled?: boolean
 }
 export interface CreateWebhookRequest { tenantId: string; url: string; eventTypes: string[]; secret?: string }
 export interface UpdateWebhookRequest { url?: string; eventTypes?: string[]; enabled?: boolean; secret?: string }
