@@ -6,9 +6,12 @@ import com.techtune.nexus.schedule.api.CreateScheduleRequest;
 import com.techtune.nexus.schedule.application.ScheduleService;
 import com.techtune.nexus.schedule.domain.Schedule;
 import com.techtune.nexus.tenant.persistence.TenantRepository;
+import com.techtune.nexus.user.application.HttpEmailService;
+import com.techtune.nexus.user.persistence.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -31,6 +34,12 @@ public class Scheduler {
     private final ScheduleService scheduleService;
     private final JobService jobService;
     private final TenantRepository tenantRepository;
+
+    @Autowired(required = false)
+    private HttpEmailService emailService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
 
     public Scheduler(ScheduleService scheduleService, JobService jobService, TenantRepository tenantRepository) {
         this.scheduleService = scheduleService;

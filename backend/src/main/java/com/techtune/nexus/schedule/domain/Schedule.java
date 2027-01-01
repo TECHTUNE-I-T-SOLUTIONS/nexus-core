@@ -51,6 +51,9 @@ public class Schedule extends UuidIdentity {
     @Column(name = "job_timeout_seconds")
     private Integer jobTimeoutSeconds;
 
+    @Column(name = "email_notifications_enabled", nullable = false)
+    private Boolean emailNotificationsEnabled = false;
+
     protected Schedule() {
         // JPA
     }
@@ -156,6 +159,14 @@ public class Schedule extends UuidIdentity {
 
     public void setJobTimeoutSeconds(Integer jobTimeoutSeconds) {
         this.jobTimeoutSeconds = jobTimeoutSeconds;
+    }
+
+    public Boolean getEmailNotificationsEnabled() {
+        return emailNotificationsEnabled;
+    }
+
+    public void setEmailNotificationsEnabled(Boolean emailNotificationsEnabled) {
+        this.emailNotificationsEnabled = emailNotificationsEnabled;
     }
 
     @Override

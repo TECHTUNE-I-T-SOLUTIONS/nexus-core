@@ -46,6 +46,10 @@ public class AuthController {
     @Operation(summary = "Register a new user")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         User user = userService.registerUser(request.email, request.password, request.fullName);
+        // Send welcome email
+        if (emailService != null) {
+            emailService.sendWelcomeEmail(user.getEmail(), user.getFullName());
+        }
         return ResponseEntity.status(201).body(UserResponse.from(user));
     }
 
