@@ -34,7 +34,8 @@ export async function proxy(request: Request, path: string) {
     } else if (request.method !== "GET" && tenants.length !== 1) {
       return NextResponse.json({ error: tenants.length ? "Select a workspace before creating this resource" : "Create or join a workspace before creating this resource" }, { status: 409 })
     }
-    if (request.method === "GET" && !incoming.searchParams.has("tenantId") && tenants.length !== 1) return Response.json({ error: "Select a workspace to view these resources" }, { status: 409 })
+    // Allow fetching by scheduleId without requiring tenantId (backend handles authorization)
+    if (request.method === "GET" && !incoming.searchParams.has("tenantId") && !incoming.searchParams.has("scheduleId") && tenants.length !== 1) return Response.json({ error: "Select a workspace to view these resources" }, { status: 409 })
     if (request.method !== "GET" && tenants.length === 1) {
       const body = JSON.parse(bodyText || "{}") as Record<string, unknown>
       body.tenantId = tenants[0].id
