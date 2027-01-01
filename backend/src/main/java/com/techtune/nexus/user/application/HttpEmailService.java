@@ -27,14 +27,14 @@ public class HttpEmailService {
 
     private final EmailProperties emailProperties;
     private final RestTemplate restTemplate;
+    private final String resendApiKey;
     private final String frontendUrl;
 
     public HttpEmailService(EmailProperties emailProperties, RestTemplate restTemplate) {
         this.emailProperties = emailProperties;
         this.restTemplate = restTemplate;
-        // Read frontend URL from environment or default to localhost
+        this.resendApiKey = System.getenv("RESEND_API_KEY");
         String url = System.getenv("FRONTEND_URL");
-        // Remove trailing slash if present
         if (url != null && url.endsWith("/")) {
             url = url.substring(0, url.length() - 1);
         }
@@ -47,19 +47,21 @@ public class HttpEmailService {
             return;
         }
 
+        if (resendApiKey == null || resendApiKey.isBlank()) {
+            logger.warn("RESEND_API_KEY not configured, skipping email to: {}", to);
+            return;
+        }
+
         if (frontendUrl == null || frontendUrl.isBlank()) {
             logger.warn("FRONTEND_URL not configured, skipping email to: {}", to);
             return;
         }
 
         try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("to", to);
-            payload.put("subject", "Verify Your NEXUS CORE Account");
-            payload.put("type", "verification");
-            payload.put("token", verificationToken);
+            String verificationUrl = String.format("%s/verify?token=%s", frontendUrl, verificationToken);
+            String html = buildVerificationEmailHtml(verificationUrl, emailProperties.getTokenExpirationMinutes());
 
-            sendEmail(payload);
+            sendEmailViaResend(to, "Verify Your NEXUS CORE Account", html);
             logger.info("Verification email sent to: {}", to);
         } catch (Exception e) {
             logger.error("Failed to send verification email to: {}", to, e);
@@ -73,19 +75,21 @@ public class HttpEmailService {
             return;
         }
 
+        if (resendApiKey == null || resendApiKey.isBlank()) {
+            logger.warn("RESEND_API_KEY not configured, skipping email to: {}", to);
+            return;
+        }
+
         if (frontendUrl == null || frontendUrl.isBlank()) {
             logger.warn("FRONTEND_URL not configured, skipping email to: {}", to);
             return;
         }
 
         try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("to", to);
-            payload.put("subject", "Reset Your NEXUS CORE Password");
-            payload.put("type", "password-reset");
-            payload.put("token", resetToken);
+            String resetUrl = String.format("%s/reset-password?token=%s", frontendUrl, resetToken);
+            String html = buildPasswordResetEmailHtml(resetUrl, emailProperties.getTokenExpirationMinutes());
 
-            sendEmail(payload);
+            sendEmailViaResend(to, "Reset Your NEXUS CORE Password", html);
             logger.info("Password reset email sent to: {}", to);
         } catch (Exception e) {
             logger.error("Failed to send password reset email to: {}", to, e);
@@ -93,29 +97,36 @@ public class HttpEmailService {
         }
     }
 
-    private void sendEmail(Map<String, Object> payload) {
-        String emailApiUrl = String.format("%s/api/send-email", frontendUrl);
+    private void sendEmailViaResend(String to, String subject, String html) {
+        String resendApiUrl = "https://api.resend.com/emails";
 
-        logger.info("Sending email to API: {}", emailApiUrl);
+        logger.info("Sending email via Resend to: {}", to);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("from", emailProperties.getFrom() != null ? emailProperties.getFrom() : "noreply@resend.dev");
+        payload.put("to", to);
+        payload.put("subject", subject);
+        payload.put("html", html);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Authorization", "Bearer " + resendApiKey);
 
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
         try {
-            ResponseEntity<String> response = restTemplate.postForEntity(emailApiUrl, request, String.class);
+            ResponseEntity<String> response = restTemplate.postForEntity(resendApiUrl, request, String.class);
 
-            logger.info("Email API response status: {}", response.getStatusCode());
+            logger.info("Resend API response status: {}", response.getStatusCode());
 
             if (response.getStatusCode().is2xxSuccessful()) {
-                logger.info("Email sent successfully");
+                logger.info("Email sent successfully via Resend");
             } else {
-                logger.error("Email API returned status: {}, body: {}", response.getStatusCode(), response.getBody());
-                throw new RuntimeException("Email API returned status: " + response.getStatusCode());
+                logger.error("Resend API returned status: {}, body: {}", response.getStatusCode(), response.getBody());
+                throw new RuntimeException("Resend API returned status: " + response.getStatusCode());
             }
         } catch (Exception e) {
-            logger.error("Failed to send email via API to: {}", emailApiUrl, e);
+            logger.error("Failed to send email via Resend", e);
             throw new RuntimeException("Failed to send email", e);
         }
     }
@@ -188,6 +199,6 @@ public class HttpEmailService {
     }
 
     public boolean isEmailConfigured() {
-        return emailProperties.isEnabled() && frontendUrl != null && !frontendUrl.isBlank();
+        return emailProperties.isEnabled() && resendApiKey != null && !resendApiKey.isBlank();
     }
 }
