@@ -1,6 +1,5 @@
 package com.techtune.nexus.user.application;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtune.nexus.config.EmailProperties;
 import org.slf4j.Logger;
@@ -9,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -96,10 +96,17 @@ public class HttpEmailService {
 
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
-        JsonNode response = restTemplate.postForObject(emailApiUrl, request, JsonNode.class);
+        try {
+            ResponseEntity<String> response = restTemplate.postForEntity(emailApiUrl, request, String.class);
 
-        if (response == null || !response.has("success") || !response.get("success").asBoolean()) {
-            throw new RuntimeException("Email API returned unsuccessful response");
+            if (response.getStatusCode().is2xxSuccessful()) {
+                logger.info("Email sent successfully");
+            } else {
+                throw new RuntimeException("Email API returned status: " + response.getStatusCode());
+            }
+        } catch (Exception e) {
+            logger.error("Failed to send email via API", e);
+            throw new RuntimeException("Failed to send email", e);
         }
     }
 
