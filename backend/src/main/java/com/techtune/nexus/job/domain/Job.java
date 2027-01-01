@@ -99,6 +99,8 @@ public class Job extends UuidIdentity {
         this.priority = 5;
         this.attemptCount = 0;
         this.maxAttempts = 3;
+        this.retryPolicy = null;
+        this.lastErrorDetails = null;
     }
 
     public UUID getTenantId() {
