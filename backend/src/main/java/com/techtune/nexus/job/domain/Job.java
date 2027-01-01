@@ -53,9 +53,6 @@ public class Job extends UuidIdentity {
     @Column(name = "retry_policy", columnDefinition = "TEXT")
     private String retryPolicy = null;
 
-    @Column(name = "last_error_details", columnDefinition = "TEXT")
-    private String lastErrorDetails = null;
-
     @Column(name = "timeout_seconds")
     private Integer timeoutSeconds;
 
