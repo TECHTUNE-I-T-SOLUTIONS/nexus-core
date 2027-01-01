@@ -66,6 +66,7 @@ export default function EditSchedulePage({ params }: { params: Promise<{ id: str
   const [jobPriority, setJobPriority] = useState(5)
   const [jobMaxAttempts, setJobMaxAttempts] = useState(3)
   const [jobTimeoutSeconds, setJobTimeoutSeconds] = useState(30)
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(false)
   const [activeTab, setActiveTab] = useState<"common" | "schedule" | "advanced">("common")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -99,7 +100,8 @@ export default function EditSchedulePage({ params }: { params: Promise<{ id: str
         if (data.jobPriority != null) setJobPriority(data.jobPriority)
         if (data.jobMaxAttempts != null) setJobMaxAttempts(data.jobMaxAttempts)
         if (data.jobTimeoutSeconds != null) setJobTimeoutSeconds(data.jobTimeoutSeconds)
-        
+        if (data.emailNotificationsEnabled != null) setEmailNotificationsEnabled(data.emailNotificationsEnabled)
+
         // Parse payload if it's http-request
         if (data.jobType === "http-request" && data.payload) {
           const payload = data.payload as any
@@ -199,6 +201,7 @@ export default function EditSchedulePage({ params }: { params: Promise<{ id: str
         jobPriority,
         jobMaxAttempts,
         jobTimeoutSeconds,
+        emailNotificationsEnabled,
       })
       
       toast.success("Schedule updated successfully")

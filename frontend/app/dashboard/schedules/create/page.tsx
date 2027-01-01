@@ -647,6 +647,22 @@ export default function CreateSchedulePage() {
             </div>
 
             <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
+              <h2 className="mb-4 font-display text-lg font-semibold text-[var(--foreground)]">Notifications</h2>
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={emailNotificationsEnabled}
+                    onChange={(e) => setEmailNotificationsEnabled(e.target.checked)}
+                    className="size-4 rounded border-[var(--border)]"
+                  />
+                  <span className="text-sm text-[var(--foreground)]">Email notifications</span>
+                </label>
+                <p className="text-xs text-[var(--muted-foreground)]">Receive email when this schedule executes</p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
               <h2 className="mb-4 font-display text-lg font-semibold text-[var(--foreground)]">HTTP Authentication</h2>
               <div className="flex items-center gap-2 mb-4">
                 <input
