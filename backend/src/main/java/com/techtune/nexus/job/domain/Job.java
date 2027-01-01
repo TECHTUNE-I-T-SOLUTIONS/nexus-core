@@ -13,6 +13,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "jobs")
+@DynamicInsert
+@DynamicUpdate
 public class Job extends UuidIdentity {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
