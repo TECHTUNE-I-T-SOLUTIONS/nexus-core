@@ -250,6 +250,17 @@ public class ScheduleService {
     }
 
     /**
+     * Update only the next execution time of a schedule.
+     * Used by the scheduler after creating a job instance.
+     */
+    public Schedule updateNextExecutionTime(UUID scheduleId, Instant nextExecutionAt) {
+        Schedule schedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + scheduleId));
+        schedule.setNextExecutionAt(nextExecutionAt);
+        return scheduleRepository.save(schedule);
+    }
+
+    /**
      * Periodically sync stale nextExecutionAt times to the database.
      * This ensures that if the scheduler was down, schedules get their next execution times updated.
      */

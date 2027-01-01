@@ -146,7 +146,7 @@ public class ScheduleController {
 
         // Trigger the schedule manually
         try {
-            scheduleService.getSchedule(id).ifPresent(scheduler::processSchedule);
+            scheduler.processSchedule(schedule);
             return ResponseEntity.ok("Schedule triggered successfully");
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to trigger schedule: " + e.getMessage());

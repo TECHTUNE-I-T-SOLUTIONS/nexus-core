@@ -5,6 +5,7 @@ import com.techtune.nexus.job.domain.Job;
 import com.techtune.nexus.schedule.api.CreateScheduleRequest;
 import com.techtune.nexus.schedule.application.ScheduleService;
 import com.techtune.nexus.schedule.domain.Schedule;
+import com.techtune.nexus.schedule.persistence.ScheduleRepository;
 import com.techtune.nexus.tenant.persistence.TenantRepository;
 import com.techtune.nexus.user.application.HttpEmailService;
 import com.techtune.nexus.user.persistence.UserRepository;
@@ -34,6 +35,7 @@ public class Scheduler {
     private final ScheduleService scheduleService;
     private final JobService jobService;
     private final TenantRepository tenantRepository;
+    private final ScheduleRepository scheduleRepository;
 
     @Autowired(required = false)
     private HttpEmailService emailService;
@@ -41,10 +43,11 @@ public class Scheduler {
     @Autowired(required = false)
     private UserRepository userRepository;
 
-    public Scheduler(ScheduleService scheduleService, JobService jobService, TenantRepository tenantRepository) {
+    public Scheduler(ScheduleService scheduleService, JobService jobService, TenantRepository tenantRepository, ScheduleRepository scheduleRepository) {
         this.scheduleService = scheduleService;
         this.jobService = jobService;
         this.tenantRepository = tenantRepository;
+        this.scheduleRepository = scheduleRepository;
     }
 
     /**
@@ -110,8 +113,7 @@ public class Scheduler {
                     Instant.now()
             ).orElseThrow(() -> new IllegalStateException("Cron expression never matches"));
 
-            schedule.setNextExecutionAt(nextExecution);
-            scheduleService.updateSchedule(schedule.getId(), schedule);
+            scheduleService.updateNextExecutionTime(schedule.getId(), nextExecution);
 
             logger.info("Advanced schedule {} to next execution at {}", schedule.getId(), nextExecution);
 
@@ -124,19 +126,5 @@ public class Scheduler {
             }
             logger.error("Error processing schedule {}", schedule.getId(), e);
         }
-    }
-
-    private CreateScheduleRequest toCreateRequest(Schedule schedule) {
-        return new CreateScheduleRequest(
-                schedule.getTenantId(),
-                schedule.getJobType(),
-                schedule.getTitle(),
-                schedule.getPayload(),
-                schedule.getCronExpression(),
-                schedule.getTimezone(),
-                schedule.getJobPriority(),
-                schedule.getJobMaxAttempts(),
-                schedule.getJobTimeoutSeconds()
-        );
     }
 }
